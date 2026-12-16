@@ -1,0 +1,14 @@
+/.env
+/backend/.env.dev
+.idea/
+.vscode/
+.DS_Store
+
+/backend/vendor/
+/backend/var/
+/backend/.env
+/backend/.env.local
+/backend/.env.*.local
+/backend/.php-cs-fixer.cache
+/backend/.phpunit.cache/
+/backend/.deptrac.cache

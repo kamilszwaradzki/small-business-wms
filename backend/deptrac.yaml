@@ -1,0 +1,54 @@
+# Layer rules, the same in every module.
+# Domain depends on nothing outside Domain (Shared kernel value objects are Domain too).
+# Modules: Catalog, Inventory, Purchasing, Labels, Shared (see docs/plan-mvp.md).
+deptrac:
+  paths:
+    - ./src
+  exclude_files:
+    - '#.*Kernel\.php$#'
+  layers:
+    - name: Domain
+      collectors:
+        - type: directory
+          value: src/[^/]+/Domain/.*
+    - name: Application
+      collectors:
+        - type: directory
+          value: src/[^/]+/Application/.*
+    - name: Infrastructure
+      collectors:
+        - type: directory
+          value: src/[^/]+/Infrastructure/.*
+    - name: UI
+      collectors:
+        - type: directory
+          value: src/[^/]+/UI/.*
+    # Every namespaced class outside App\ (Symfony, Doctrine, PSR, ...). Global PHP classes
+    # like DateTimeImmutable and namespaced core extensions (BcMath\Number) are allowed everywhere.
+    - name: Vendor
+      collectors:
+        - type: bool
+          must:
+            - type: classLike
+              value: '^[A-Za-z0-9_]+\\'
+          must_not:
+            - type: classLike
+              value: '^App\\'
+            - type: classLike
+              value: '^BcMath\\'
+            - type: classLike
+              value: '^Symfony\\Component\\Uid\\'
+            - type: classLike
+              value: '^Doctrine\\Common\\Collections\\'
+  ruleset:
+    Domain: ~
+    Application:
+      - Domain
+    Infrastructure:
+      - Domain
+      - Application
+      - Vendor
+    UI:
+      - Application
+      - Domain
+      - Vendor

@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Logowanie{% endblock %}
+
+{% block body %}
+    <article>
+        <h1>Logowanie</h1>
+
+        {% if error %}
+            <div class="flash flash-error" role="alert">
+                {{ error.messageKey|replace(error.messageData) }}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ path('login') }}">
+            <label for="username">Email</label>
+            <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
+
+            <label for="password">Hasło</label>
+            <input type="password" id="password" name="_password" autocomplete="current-password" required>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+            <button type="submit">Zaloguj</button>
+        </form>
+    </article>
+{% endblock %}

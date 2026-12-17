@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Identity\Domain\Model\User" table="identity_users">
+        <unique-constraints>
+            <unique-constraint name="uniq_identity_users_email" columns="email"/>
+        </unique-constraints>
+
+        <id name="id" type="user_id"/>
+        <embedded name="email" class="App\Shared\Domain\Model\Email" use-column-prefix="false"/>
+        <field name="passwordHash" type="string" length="255"/>
+        <field name="role" type="string" length="20" enum-type="App\Identity\Domain\Model\Role"/>
+    </entity>
+</doctrine-mapping>

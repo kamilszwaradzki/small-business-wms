@@ -1,6 +1,8 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
+        types:
+            user_id: App\Shared\Infrastructure\Persistence\Doctrine\Type\UserIdType
 
         # IMPORTANT: You MUST configure your server version,
         # either here or in the DATABASE_URL env var (see .env file)
@@ -13,9 +15,17 @@ doctrine:
         identity_generation_preferences:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: false
-        # XML mapping per module, added with its first entity:
-        #   <Module>: { type: xml, is_bundle: false, dir: '%kernel.project_dir%/src/<Module>/Infrastructure/Doctrine/mapping', prefix: 'App\<Module>\Domain' }
-        mappings: {}
+        mappings:
+            Identity:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity/Infrastructure/Persistence/Doctrine/Mapping'
+                prefix: 'App\Identity\Domain\Model'
+            Shared:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Shared/Infrastructure/Persistence/Doctrine/Mapping'
+                prefix: 'App\Shared\Domain\Model'
 
 when@test:
     doctrine:

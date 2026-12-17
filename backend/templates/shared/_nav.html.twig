@@ -1,0 +1,11 @@
+{% set currentRoute = app.request ? app.request.attributes.get('_route', '') : '' %}
+
+<nav>
+    <ul>
+        <li>
+            <a href="{{ path('home') }}" {% if currentRoute == 'home' %}aria-current="page"{% endif %}>
+                <strong>Start</strong>
+            </a>
+        </li>
+    </ul>
+</nav>

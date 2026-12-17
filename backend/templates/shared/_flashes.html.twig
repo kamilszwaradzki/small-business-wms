@@ -1,0 +1,7 @@
+{% for label, messages in app.flashes(['success', 'error', 'warning']) %}
+    {% for message in messages %}
+        <div class="flash flash-{{ label }}" role="alert">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endfor %}

@@ -24,3 +24,4 @@ The app runs on http://localhost:8081 (`/health` checks the database).
 ## Decisions
 
 - [ADR 0001: stock is calculated from movements](docs/adr/0001-stock-from-movements.md)
+- [ADR 0002: integration with the TMS through a contract](docs/adr/0002-integration-with-tms.md)

@@ -50,7 +50,7 @@ final class CreateWarehouseHandlerTest extends TestCase
         $warehouses->expects(self::never())->method('save');
 
         $this->expectException(WarehouseCodeTaken::class);
-        $this->expectExceptionMessage('WH-01');
+        $this->expectExceptionMessageIs('Warehouse code "WH-01" is already taken.');
 
         (new CreateWarehouseHandler($warehouses))($this->command('Main warehouse', null));
     }

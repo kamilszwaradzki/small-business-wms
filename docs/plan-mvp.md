@@ -1,8 +1,7 @@
-# Small Business WMS: MVP plan
+# Small Business WMS: scope and domain
 
 A small warehouse system for one company: products with photos, stock per warehouse,
 stock movements, reservations, goods in transit from suppliers and QR labels.
-The goal is a working demo in 60–100 hours, built alongside FreightFlow.
 
 ## Scope
 
@@ -17,7 +16,7 @@ In:
 Out (on purpose):
 
 - Bin locations (rack/shelf), batches and FEFO, picking waves, scanner hardware integration.
-- Multi-tenancy (FreightFlow already shows tenant isolation).
+- Multi-tenancy: one installation serves one company.
 - Pricing, invoicing, valuation of stock.
 
 ## Modules
@@ -70,20 +69,7 @@ The QR code holds the URL of the product page (`/p/{sku}`) or the warehouse page
 a phone opens stock per warehouse with quick actions (issue, receipt). Labels print from an
 HTML page with print CSS.
 
-## Stages
-
-| Stage | Content | Estimate |
-| --- | --- | --- |
-| W1 | Skeleton (done), login, Twig layout, warehouses and products (CRUD without photos) | 8–12 h |
-| W2 | Movements + stock levels: receipt, issue, transfer, adjustment; no negative stock; concurrency test; movement history | 10–15 h |
-| W3 | Reservations: reserve, release, fulfil; on hand / reserved / available view | 8–12 h |
-| W4 | Suppliers and purchase orders, partial receipts, in transit column | 10–15 h |
-| W5 | Product photos (secure upload) and QR labels with print page | 8–12 h |
-| W6 | Demo data and scenario, low-stock dashboard, README with screenshots, reconcile command | 8–12 h |
-
-Each stage ends green in CI with tests for its rules, the failing paths included.
-
-## Tests to have by the end
+## Required tests
 
 - Unit: every movement type, negative stock refused, reservation over `available` refused,
   PO status transitions (allowed and refused), partial receipt arithmetic.

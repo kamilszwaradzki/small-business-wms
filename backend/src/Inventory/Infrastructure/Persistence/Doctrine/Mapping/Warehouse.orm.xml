@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Inventory\Domain\Model\Warehouse" table="inventory_warehouses">
+        <unique-constraints>
+            <unique-constraint name="uniq_inventory_warehouses_code" columns="code"/>
+        </unique-constraints>
+        <id name="id" type="warehouse_id"/>
+        <embedded name="code" class="App\Inventory\Domain\Model\WarehouseCode" use-column-prefix="false"/>
+        <field name="name" type="string" length="100"/>
+        <field name="address" type="string" length="255" nullable="true"/>
+    </entity>
+</doctrine-mapping>

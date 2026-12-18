@@ -31,9 +31,9 @@ final readonly class UserId
         return new self(Uuid::fromString($value));
     }
 
-    public function equals(self $otherUsrId): bool
+    public function equals(self $other): bool
     {
-        return $this->value()->equals($otherUsrId->value());
+        return $this->value()->equals($other->value());
     }
 
     public function __toString(): string

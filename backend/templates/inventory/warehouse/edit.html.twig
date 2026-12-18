@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edycja magazynu {{ warehouse.code.value }}{% endblock %}
+
+{% block body %}
+    <article>
+        <h1>Edycja magazynu {{ warehouse.code.value }}</h1>
+        {% include 'inventory/warehouse/_form.html.twig' %}
+    </article>
+{% endblock %}

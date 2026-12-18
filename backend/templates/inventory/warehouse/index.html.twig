@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Magazyny{% endblock %}
+
+{% block body %}
+    <hgroup>
+        <h1>Magazyny</h1>
+    </hgroup>
+
+    {% if is_granted('ROLE_ADMIN') %}
+        <p><a href="{{ path('inventory_warehouse_new') }}" role="button">Dodaj magazyn</a></p>
+    {% endif %}
+
+    {% if warehouses is empty %}
+        <p>Brak magazynów.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Kod</th>
+                    <th scope="col">Nazwa</th>
+                    <th scope="col">Adres</th>
+                    {% if is_granted('ROLE_ADMIN') %}<th scope="col"></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for warehouse in warehouses %}
+                    <tr>
+                        <td>{{ warehouse.code.value }}</td>
+                        <td>{{ warehouse.name }}</td>
+                        <td>{{ warehouse.address ?? '—' }}</td>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <td><a href="{{ path('inventory_warehouse_edit', {id: warehouse.id.value}) }}">Edytuj</a></td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

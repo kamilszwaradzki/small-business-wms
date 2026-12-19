@@ -45,6 +45,8 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       - name: Deptrac (layer rules)
         run: vendor/bin/deptrac analyse --no-progress
+      - name: Deptrac (module boundaries)
+        run: vendor/bin/deptrac analyse --config-file=deptrac.modules.yaml --cache-file=.deptrac.modules.cache --no-progress
       - name: Database
         run: |
           php bin/console doctrine:database:create --if-not-exists

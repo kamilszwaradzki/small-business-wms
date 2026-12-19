@@ -24,14 +24,9 @@ final class LoginTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-
-        $container = self::getContainer();
-        $hash = $container->get(PasswordHasherFactoryInterface::class)
-            ->getPasswordHasher(SecurityUser::class)
-            ->hash(self::PASSWORD);
-
-        $container->get(UserRepository::class)
-            ->save(new User(UserId::generate(), new Email(self::EMAIL), $hash, Role::WAREHOUSE));
+        // Throttling counters are kept in a cache on disk; start every test from zero.
+        self::getContainer()->get('cache.rate_limiter')->clear();
+        $this->givenUser(self::EMAIL, Role::WAREHOUSE);
     }
 
     public function testGuestIsRedirectedToLogin(): void
@@ -98,6 +93,47 @@ final class LoginTest extends WebTestCase
         $this->client->request('GET', '/');
 
         self::assertResponseRedirects('/login');
+    }
+
+    public function testSixthAttemptIsThrottledEvenWithTheRightPassword(): void
+    {
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            $this->logIn(self::EMAIL, 'wrong-password');
+            self::assertResponseRedirects('/login');
+        }
+
+        $this->logIn(self::EMAIL, self::PASSWORD);
+
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role="alert"]', 'Too many failed login attempts');
+
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testThrottlingIsPerEmailNotForTheWholeIp(): void
+    {
+        $this->givenUser('admin@example.com', Role::ADMIN);
+
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            $this->logIn(self::EMAIL, 'wrong-password');
+        }
+
+        $this->logIn('admin@example.com', self::PASSWORD);
+
+        self::assertResponseRedirects('/');
+    }
+
+    private function givenUser(string $email, Role $role): void
+    {
+        $container = self::getContainer();
+        $hash = $container->get(PasswordHasherFactoryInterface::class)
+            ->getPasswordHasher(SecurityUser::class)
+            ->hash(self::PASSWORD);
+
+        $container->get(UserRepository::class)
+            ->save(new User(UserId::generate(), new Email($email), $hash, $role));
     }
 
     private function logIn(string $email, string $password): void

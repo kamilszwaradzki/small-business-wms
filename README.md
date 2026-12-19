@@ -27,7 +27,7 @@ Create the first user, then log in at `/login`:
 docker compose exec php bin/console app:user:create admin@example.com --role=admin
 ```
 
-Roles: `warehouse` (default) and `admin`.
+Roles: `warehouse` (default) and `admin`. Login is limited to 5 failed attempts per minute for each email and IP.
 
 ## Decisions
 

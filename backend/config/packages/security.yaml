@@ -20,6 +20,9 @@ security:
             logout:
                 path: /logout
                 enable_csrf: true
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }

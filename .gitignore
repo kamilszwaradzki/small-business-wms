@@ -12,3 +12,4 @@
 /backend/.php-cs-fixer.cache
 /backend/.phpunit.cache/
 /backend/.deptrac.cache
+/backend/.deptrac.modules.cache

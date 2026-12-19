@@ -45,6 +45,7 @@ cs-fix:
 
 deptrac:
 	$(PHP) vendor/bin/deptrac analyse --no-progress
+	$(PHP) vendor/bin/deptrac analyse --config-file=deptrac.modules.yaml --cache-file=.deptrac.modules.cache --no-progress
 
 audit:
 	$(PHP) composer audit

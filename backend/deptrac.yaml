@@ -1,6 +1,6 @@
 # Layer rules, the same in every module.
 # Domain depends on nothing outside Domain (Shared kernel value objects are Domain too).
-# Modules: Catalog, Inventory, Purchasing, Labels, Shared (see docs/plan-mvp.md).
+# Module boundaries are checked separately in deptrac.modules.yaml.
 deptrac:
   paths:
     - ./src

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Inventory\Infrastructure\Persistence\Doctrine;
 
+use App\Inventory\Application\WarehouseCodeTaken;
 use App\Inventory\Domain\Model\Warehouse;
 use App\Inventory\Domain\Model\WarehouseCode;
 use App\Inventory\Domain\Repository\WarehouseRepository;
 use App\Shared\Domain\Model\WarehouseId;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;
 
@@ -21,8 +23,12 @@ final readonly class DoctrineWarehouseRepository implements WarehouseRepository
     #[Override]
     public function save(Warehouse $warehouse): void
     {
-        $this->entityManager->persist($warehouse);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->persist($warehouse);
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException $e) {
+            throw new WarehouseCodeTaken(\sprintf('Warehouse code "%s" is already taken.', $warehouse->code()->value()), previous: $e);
+        }
     }
 
     #[Override]

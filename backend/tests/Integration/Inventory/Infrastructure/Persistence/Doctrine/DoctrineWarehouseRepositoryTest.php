@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Inventory\Infrastructure\Persistence\Doctrine;
 
+use App\Inventory\Application\WarehouseCodeTaken;
 use App\Inventory\Domain\Model\Warehouse;
 use App\Inventory\Domain\Model\WarehouseCode;
 use App\Inventory\Domain\Repository\WarehouseRepository;
@@ -72,6 +73,16 @@ final class DoctrineWarehouseRepositoryTest extends KernelTestCase
         $this->entityManager->clear();
 
         self::assertSame('Renamed warehouse', $this->warehouses->byId($warehouse->id())?->name());
+    }
+
+    public function testRejectsDuplicateCode(): void
+    {
+        $this->warehouses->save($this->warehouse('WH-01', 'Main warehouse', null));
+
+        $this->expectException(WarehouseCodeTaken::class);
+        $this->expectExceptionMessageIs('Warehouse code "WH-01" is already taken.');
+
+        $this->warehouses->save($this->warehouse('wh-01', 'Second warehouse', null));
     }
 
     public function testAllIsSortedByCode(): void

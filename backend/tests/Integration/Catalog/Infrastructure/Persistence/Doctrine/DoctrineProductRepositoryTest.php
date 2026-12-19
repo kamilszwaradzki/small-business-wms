@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Catalog\Infrastructure\Persistence\Doctrine;
 
+use App\Catalog\Application\SkuTaken;
 use App\Catalog\Domain\Model\Product;
 use App\Catalog\Domain\Model\Sku;
 use App\Catalog\Domain\Model\Unit;
 use App\Catalog\Domain\Repository\ProductRepository;
 use App\Catalog\Infrastructure\Persistence\Doctrine\DoctrineProductRepository;
 use App\Shared\Domain\Model\ProductId;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -87,7 +87,8 @@ final class DoctrineProductRepositoryTest extends KernelTestCase
     {
         $this->products->save($this->product('SHR-1', 'Shrimps', null));
 
-        $this->expectException(UniqueConstraintViolationException::class);
+        $this->expectException(SkuTaken::class);
+        $this->expectExceptionMessageIs('SKU "SHR-1" is already taken.');
 
         $this->products->save($this->product('shr-1', 'Other shrimps', null));
     }

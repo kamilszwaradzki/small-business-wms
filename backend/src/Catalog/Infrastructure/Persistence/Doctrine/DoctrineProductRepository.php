@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Catalog\Infrastructure\Persistence\Doctrine;
 
+use App\Catalog\Application\SkuTaken;
 use App\Catalog\Domain\Model\Product;
 use App\Catalog\Domain\Model\Sku;
 use App\Catalog\Domain\Repository\ProductRepository;
 use App\Shared\Domain\Model\ProductId;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;
 
@@ -21,8 +23,12 @@ final readonly class DoctrineProductRepository implements ProductRepository
     #[Override]
     public function save(Product $product): void
     {
-        $this->entityManager->persist($product);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->persist($product);
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException $e) {
+            throw new SkuTaken(\sprintf('SKU "%s" is already taken.', $product->sku()->value()), previous: $e);
+        }
     }
 
     #[Override]

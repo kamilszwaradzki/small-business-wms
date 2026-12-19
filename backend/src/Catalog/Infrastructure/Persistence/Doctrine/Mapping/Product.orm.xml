@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Catalog\Domain\Model\Product" table="catalog_products">
+        <unique-constraints>
+            <unique-constraint name="uniq_catalog_products_sku" columns="sku"/>
+        </unique-constraints>
+        <id name="id" type="product_id"/>
+        <embedded name="sku" class="App\Catalog\Domain\Model\Sku" use-column-prefix="false"/>
+        <field name="unit" type="string" length="10" enum-type="App\Catalog\Domain\Model\Unit"/>
+        <field name="name" type="string" length="150"/>
+        <field name="description" type="text" nullable="true"/>
+    </entity>
+</doctrine-mapping>

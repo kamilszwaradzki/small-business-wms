@@ -67,7 +67,7 @@ final class LoginTest extends WebTestCase
 
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
-        self::assertSelectorExists('[role="alert"]');
+        self::assertSelectorTextContains('[role="alert"]', 'Nieprawidłowe dane.');
 
         $this->client->request('GET', '/');
         self::assertResponseRedirects('/login');
@@ -106,7 +106,7 @@ final class LoginTest extends WebTestCase
 
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('[role="alert"]', 'Too many failed login attempts');
+        self::assertSelectorTextContains('[role="alert"]', 'Zbyt wiele nieudanych prób logowania');
 
         $this->client->request('GET', '/');
         self::assertResponseRedirects('/login');

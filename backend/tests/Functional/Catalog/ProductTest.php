@@ -151,6 +151,24 @@ final class ProductTest extends WebTestCase
         self::assertSame([], $this->products()->search(null));
     }
 
+    public function testCreateRejectsUnitOutsideTheListInPolish(): void
+    {
+        $this->logIn($this->client, Role::ADMIN);
+        $crawler = $this->client->request('GET', '/products/new');
+
+        $form = $crawler->selectButton('Zapisz')->form([
+            'product[sku]' => 'SHR-1',
+            'product[name]' => 'Krewetki',
+        ]);
+        $values = $form->getPhpValues();
+        $values['product']['unit'] = 'xyz';
+        $this->client->request('POST', $form->getUri(), $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main form', 'Wybrana wartość jest nieprawidłowa.');
+        self::assertSame([], $this->products()->search(null));
+    }
+
     public function testAdminEditsNameUnitAndDescriptionButNotSku(): void
     {
         $product = $this->givenProduct('SHR-1', 'Krewetki', Unit::KG);

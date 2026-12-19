@@ -68,12 +68,12 @@ final class ProductController extends AbstractController
                 return $this->redirectToRoute('catalog_product_index');
             } catch (SkuTaken) {
                 $form->get('sku')->addError(new FormError('Ten SKU jest już zajęty.'));
-            } catch (InvalidSku $e) {
-                $form->get('sku')->addError(new FormError($e->getMessage()));
-            } catch (InvalidName $e) {
-                $form->get('name')->addError(new FormError($e->getMessage()));
-            } catch (InvalidDescription $e) {
-                $form->get('description')->addError(new FormError($e->getMessage()));
+            } catch (InvalidSku) {
+                $form->get('sku')->addError(new FormError('Nieprawidłowy SKU.'));
+            } catch (InvalidName) {
+                $form->get('name')->addError(new FormError('Nieprawidłowa nazwa.'));
+            } catch (InvalidDescription) {
+                $form->get('description')->addError(new FormError('Nieprawidłowy opis.'));
             }
         }
 
@@ -103,10 +103,10 @@ final class ProductController extends AbstractController
                 return $this->redirectToRoute('catalog_product_index');
             } catch (ProductNotFound) {
                 throw $this->createNotFoundException();
-            } catch (InvalidName $e) {
-                $form->get('name')->addError(new FormError($e->getMessage()));
-            } catch (InvalidDescription $e) {
-                $form->get('description')->addError(new FormError($e->getMessage()));
+            } catch (InvalidName) {
+                $form->get('name')->addError(new FormError('Nieprawidłowa nazwa.'));
+            } catch (InvalidDescription) {
+                $form->get('description')->addError(new FormError('Nieprawidłowy opis.'));
             }
         }
 

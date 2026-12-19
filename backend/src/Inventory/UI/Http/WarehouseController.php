@@ -63,12 +63,12 @@ final class WarehouseController extends AbstractController
                 return $this->redirectToRoute('inventory_warehouse_index');
             } catch (WarehouseCodeTaken) {
                 $form->get('code')->addError(new FormError('Ten kod jest już zajęty.'));
-            } catch (InvalidWarehouseCode $e) {
-                $form->get('code')->addError(new FormError($e->getMessage()));
-            } catch (InvalidName $e) {
-                $form->get('name')->addError(new FormError($e->getMessage()));
-            } catch (InvalidAddress $e) {
-                $form->get('address')->addError(new FormError($e->getMessage()));
+            } catch (InvalidWarehouseCode) {
+                $form->get('code')->addError(new FormError('Nieprawidłowy kod magazynu.'));
+            } catch (InvalidName) {
+                $form->get('name')->addError(new FormError('Nieprawidłowa nazwa.'));
+            } catch (InvalidAddress) {
+                $form->get('address')->addError(new FormError('Nieprawidłowy adres.'));
             }
         }
 
@@ -97,10 +97,10 @@ final class WarehouseController extends AbstractController
                 return $this->redirectToRoute('inventory_warehouse_index');
             } catch (WarehouseNotFound) {
                 throw $this->createNotFoundException();
-            } catch (InvalidName $e) {
-                $form->get('name')->addError(new FormError($e->getMessage()));
-            } catch (InvalidAddress $e) {
-                $form->get('address')->addError(new FormError($e->getMessage()));
+            } catch (InvalidName) {
+                $form->get('name')->addError(new FormError('Nieprawidłowa nazwa.'));
+            } catch (InvalidAddress) {
+                $form->get('address')->addError(new FormError('Nieprawidłowy adres.'));
             }
         }
 

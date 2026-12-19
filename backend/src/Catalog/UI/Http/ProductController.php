@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Catalog\UI\Http;
 
 use App\Catalog\Application\CreateProduct;
-use App\Catalog\Application\CreateProductHandler;
 use App\Catalog\Application\ProductNotFound;
 use App\Catalog\Application\SkuTaken;
 use App\Catalog\Application\UpdateProduct;
-use App\Catalog\Application\UpdateProductHandler;
 use App\Catalog\Domain\Model\InvalidDescription;
 use App\Catalog\Domain\Model\InvalidName;
 use App\Catalog\Domain\Model\InvalidSku;
@@ -17,6 +15,7 @@ use App\Catalog\Domain\Model\Sku;
 use App\Catalog\Domain\Repository\ProductRepository;
 use App\Catalog\UI\Http\Form\ProductData;
 use App\Catalog\UI\Http\Form\ProductType;
+use App\Shared\Application\CommandBus;
 use App\Shared\Domain\Model\ProductId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -29,8 +28,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class ProductController extends AbstractController
 {
-    public function __construct(private readonly ProductRepository $products)
-    {
+    public function __construct(
+        private readonly ProductRepository $products,
+        private readonly CommandBus $commandBus,
+    ) {
     }
 
     #[Route('/products', name: 'catalog_product_index', methods: ['GET'])]
@@ -45,7 +46,7 @@ final class ProductController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/products/new', name: 'catalog_product_new', methods: ['GET', 'POST'])]
-    public function create(Request $request, CreateProductHandler $createProduct): Response
+    public function create(Request $request): Response
     {
         $data = new ProductData();
         $form = $this->createForm(ProductType::class, $data);
@@ -54,7 +55,7 @@ final class ProductController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->unit);
             try {
-                $createProduct(new CreateProduct(
+                $this->commandBus->dispatch(new CreateProduct(
                     ProductId::generate(),
                     new Sku($data->sku ?? ''),
                     $data->name ?? '',
@@ -81,7 +82,7 @@ final class ProductController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/products/{id}/edit', name: 'catalog_product_edit', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
-    public function edit(string $id, Request $request, UpdateProductHandler $updateProduct): Response
+    public function edit(string $id, Request $request): Response
     {
         $product = $this->products->byId(ProductId::fromString($id));
         if (null === $product) {
@@ -95,7 +96,7 @@ final class ProductController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->unit);
             try {
-                $updateProduct(new UpdateProduct($product->id(), $data->name ?? '', $data->unit, $data->description));
+                $this->commandBus->dispatch(new UpdateProduct($product->id(), $data->name ?? '', $data->unit, $data->description));
 
                 $this->addFlash('success', 'Zmiany zostały zapisane.');
 

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Inventory\UI\Http;
 
 use App\Inventory\Application\CreateWarehouse;
-use App\Inventory\Application\CreateWarehouseHandler;
 use App\Inventory\Application\UpdateWarehouse;
-use App\Inventory\Application\UpdateWarehouseHandler;
 use App\Inventory\Application\WarehouseCodeTaken;
 use App\Inventory\Application\WarehouseNotFound;
 use App\Inventory\Domain\Model\InvalidAddress;
@@ -17,6 +15,7 @@ use App\Inventory\Domain\Model\WarehouseCode;
 use App\Inventory\Domain\Repository\WarehouseRepository;
 use App\Inventory\UI\Http\Form\WarehouseData;
 use App\Inventory\UI\Http\Form\WarehouseType;
+use App\Shared\Application\CommandBus;
 use App\Shared\Domain\Model\WarehouseId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -28,8 +27,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class WarehouseController extends AbstractController
 {
-    public function __construct(private readonly WarehouseRepository $warehouses)
-    {
+    public function __construct(
+        private readonly WarehouseRepository $warehouses,
+        private readonly CommandBus $commandBus,
+    ) {
     }
 
     #[Route('/warehouses', name: 'inventory_warehouse_index', methods: ['GET'])]
@@ -42,7 +43,7 @@ final class WarehouseController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/warehouses/new', name: 'inventory_warehouse_new', methods: ['GET', 'POST'])]
-    public function create(Request $request, CreateWarehouseHandler $createWarehouse): Response
+    public function create(Request $request): Response
     {
         $data = new WarehouseData();
         $form = $this->createForm(WarehouseType::class, $data);
@@ -50,7 +51,7 @@ final class WarehouseController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $createWarehouse(new CreateWarehouse(
+                $this->commandBus->dispatch(new CreateWarehouse(
                     WarehouseId::generate(),
                     new WarehouseCode($data->code ?? ''),
                     $data->name ?? '',
@@ -76,7 +77,7 @@ final class WarehouseController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/warehouses/{id}/edit', name: 'inventory_warehouse_edit', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
-    public function edit(string $id, Request $request, UpdateWarehouseHandler $updateWarehouse): Response
+    public function edit(string $id, Request $request): Response
     {
         $warehouse = $this->warehouses->byId(WarehouseId::fromString($id));
         if (null === $warehouse) {
@@ -89,7 +90,7 @@ final class WarehouseController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $updateWarehouse(new UpdateWarehouse($warehouse->id(), $data->name ?? '', $data->address));
+                $this->commandBus->dispatch(new UpdateWarehouse($warehouse->id(), $data->name ?? '', $data->address));
 
                 $this->addFlash('success', 'Zmiany zostały zapisane.');
 

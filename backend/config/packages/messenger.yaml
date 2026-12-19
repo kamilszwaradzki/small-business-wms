@@ -1,0 +1,8 @@
+framework:
+    messenger:
+        default_bus: command.bus
+        buses:
+            # Every command runs in one database transaction, rolled back if the handler throws.
+            command.bus:
+                middleware:
+                    - doctrine_transaction

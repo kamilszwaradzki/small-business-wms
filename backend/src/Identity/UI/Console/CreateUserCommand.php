@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Identity\UI\Console;
 
 use App\Identity\Application\CreateUser;
-use App\Identity\Application\CreateUserHandler;
 use App\Identity\Application\PasswordTooShort;
 use App\Identity\Application\UserAlreadyExists;
 use App\Identity\Domain\Model\Role;
+use App\Shared\Application\CommandBus;
 use App\Shared\Domain\Model\Email;
 use App\Shared\Domain\Model\InvalidEmail;
 use App\Shared\Domain\Model\UserId;
@@ -24,7 +24,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class CreateUserCommand extends Command
 {
     public function __construct(
-        private CreateUserHandler $handler,
+        private CommandBus $commandBus,
     ) {
         parent::__construct();
     }
@@ -72,7 +72,7 @@ final class CreateUserCommand extends Command
 
                 return self::FAILURE;
             }
-            ($this->handler)(new CreateUser(UserId::generate(), new Email($email), $pw, $role));
+            $this->commandBus->dispatch(new CreateUser(UserId::generate(), new Email($email), $pw, $role));
         } catch (UserAlreadyExists|PasswordTooShort|InvalidEmail $e) {
             $io->error($e->getMessage());
 

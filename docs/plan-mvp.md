@@ -55,7 +55,8 @@ Product ──< ProductPhoto
    movement and closes the reservation in one transaction.
 5. **In transit comes from purchase orders**: the sum of `ordered − received` over orders in
    `Ordered` or `PartiallyReceived`. Receiving a line creates a receipt movement.
-6. **Quantities are integers** in the product's unit (pieces). No floats anywhere.
+6. **Quantities are stored as integers in thousandths of the product's unit** (2.5 kg is 2500).
+   Products counted in pieces or boxes accept whole numbers only. No floats anywhere.
 7. `bin/console app:stock:reconcile` recomputes every `StockLevel` from the ledger and reports any drift.
 
 ### Photos

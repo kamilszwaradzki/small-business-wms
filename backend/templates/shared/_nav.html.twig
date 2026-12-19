@@ -11,6 +11,9 @@
             <li>
                 <a href="{{ path('inventory_warehouse_index') }}" {% if currentRoute starts with 'inventory_warehouse_' %}aria-current="page"{% endif %}>Magazyny</a>
             </li>
+            <li>
+                <a href="{{ path('catalog_product_index') }}" {% if currentRoute starts with 'catalog_product_' %}aria-current="page"{% endif %}>Produkty</a>
+            </li>
         {% endif %}
     </ul>
     <ul>

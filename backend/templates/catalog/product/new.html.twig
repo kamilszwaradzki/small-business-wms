@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nowy produkt{% endblock %}
+
+{% block body %}
+    <article>
+        <h1>Nowy produkt</h1>
+        {% include 'catalog/product/_form.html.twig' %}
+    </article>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edycja produktu {{ product.sku.value }}{% endblock %}
+
+{% block body %}
+    <article>
+        <h1>Edycja produktu {{ product.sku.value }}</h1>
+        {% include 'catalog/product/_form.html.twig' %}
+    </article>
+{% endblock %}

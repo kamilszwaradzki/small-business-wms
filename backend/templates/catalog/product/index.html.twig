@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Produkty{% endblock %}
+
+{% block body %}
+    <h1>Produkty</h1>
+
+    <form method="get" action="{{ path('catalog_product_index') }}" role="search">
+        <input type="search" name="q" value="{{ q }}" placeholder="Szukaj po SKU lub nazwie" aria-label="Szukaj produktu">
+        <button type="submit">Szukaj</button>
+    </form>
+
+    {% if is_granted('ROLE_ADMIN') %}
+        <p><a href="{{ path('catalog_product_new') }}" role="button">Dodaj produkt</a></p>
+    {% endif %}
+
+    {% if products is empty %}
+        <p>{{ q is empty ? 'Brak produktów.' : 'Nie znaleziono produktów.' }}</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">SKU</th>
+                    <th scope="col">Nazwa</th>
+                    <th scope="col">Jednostka</th>
+                    {% if is_granted('ROLE_ADMIN') %}<th scope="col"></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                    <tr>
+                        <td>{{ product.sku.value }}</td>
+                        <td>{{ product.name }}</td>
+                        <td>{{ unitLabels[product.unit.value] }}</td>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <td><a href="{{ path('catalog_product_edit', {id: product.id.value}) }}">Edytuj</a></td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

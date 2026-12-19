@@ -1,0 +1,9 @@
+{{ form_start(form) }}
+    {{ form_row(form.sku) }}
+    {{ form_row(form.name) }}
+    {{ form_row(form.unit) }}
+    {{ form_row(form.description) }}
+    {{ form_rest(form) }}
+    <button type="submit">Zapisz</button>
+    <a href="{{ path('catalog_product_index') }}" role="button" class="secondary outline">Anuluj</a>
+{{ form_end(form) }}

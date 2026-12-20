@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Inventory\Domain\Model\StockMovement" table="inventory_stock_movements">
+        <indexes>
+            <index name="idx_inventory_stock_movements_product" columns="product_id,occurred_at"/>
+            <index name="idx_inventory_stock_movements_from" columns="from_warehouse_id"/>
+            <index name="idx_inventory_stock_movements_to" columns="to_warehouse_id"/>
+        </indexes>
+        <id name="id" type="stock_movement_id"/>
+        <field name="type" type="string" length="10" enum-type="App\Inventory\Domain\Model\MovementType"/>
+        <field name="productId" type="product_id"/>
+        <embedded name="quantity" class="App\Shared\Domain\Model\Quantity"/>
+        <field name="from" column="from_warehouse_id" type="warehouse_id" nullable="true"/>
+        <field name="to" column="to_warehouse_id" type="warehouse_id" nullable="true"/>
+        <field name="reference" type="external_reference" length="85" nullable="true"/>
+        <field name="reason" type="string" length="255" nullable="true"/>
+        <field name="occurredAt" type="datetimetz_immutable"/>
+        <field name="createdBy" type="user_id"/>
+    </entity>
+</doctrine-mapping>

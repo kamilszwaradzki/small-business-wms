@@ -15,9 +15,14 @@ final class InMemoryStockLevelRepository implements StockLevelRepository
     /** @var array<string, StockLevel> */
     private array $levels = [];
 
+    /** @var list<WarehouseId> */
+    private array $locked = [];
+
     #[Override]
     public function lockOrCreate(ProductId $productId, WarehouseId $warehouseId): StockLevel
     {
+        $this->locked[] = $warehouseId;
+
         return $this->levels[self::key($productId, $warehouseId)] ?? StockLevel::empty($productId, $warehouseId);
     }
 
@@ -34,6 +39,12 @@ final class InMemoryStockLevelRepository implements StockLevelRepository
             $this->levels,
             static fn (StockLevel $level): bool => $level->productId()->equals($productId),
         ));
+    }
+
+    /** @return list<WarehouseId> warehouses in the order their levels were locked */
+    public function lockedWarehouses(): array
+    {
+        return $this->locked;
     }
 
     private static function key(ProductId $productId, WarehouseId $warehouseId): string

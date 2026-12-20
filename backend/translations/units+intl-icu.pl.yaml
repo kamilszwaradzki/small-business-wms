@@ -1,0 +1,4 @@
+pcs: szt.
+kg: kg
+l: l
+box: '{count, plural, one {karton} few {kartony} many {kartonów} other {kartonu}}'

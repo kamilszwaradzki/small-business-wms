@@ -9,6 +9,9 @@
         </li>
         {% if app.user %}
             <li>
+                <a href="{{ path('inventory_stock_index') }}" {% if currentRoute starts with 'inventory_stock_' %}aria-current="page"{% endif %}>Stany</a>
+            </li>
+            <li>
                 <a href="{{ path('inventory_warehouse_index') }}" {% if currentRoute starts with 'inventory_warehouse_' %}aria-current="page"{% endif %}>Magazyny</a>
             </li>
             <li>

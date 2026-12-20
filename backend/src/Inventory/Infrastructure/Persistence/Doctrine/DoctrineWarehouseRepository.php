@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Inventory\Infrastructure\Persistence\Doctrine;
 
 use App\Inventory\Application\WarehouseCodeTaken;
+use App\Inventory\Application\WarehouseHasMovements;
 use App\Inventory\Domain\Model\Warehouse;
 use App\Inventory\Domain\Model\WarehouseCode;
 use App\Inventory\Domain\Repository\WarehouseRepository;
 use App\Shared\Domain\Model\WarehouseId;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;
@@ -60,6 +62,12 @@ final readonly class DoctrineWarehouseRepository implements WarehouseRepository
     #[Override]
     public function remove(Warehouse $warehouse): void
     {
-        $this->entityManager->remove($warehouse);
+        // Flushed here so that a movement saved after the handler's check is caught as a domain error.
+        try {
+            $this->entityManager->remove($warehouse);
+            $this->entityManager->flush();
+        } catch (ForeignKeyConstraintViolationException $e) {
+            throw new WarehouseHasMovements(\sprintf('Warehouse %s has stock movements and cannot be deleted.', $warehouse->code()->value()), previous: $e);
+        }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventory\UI\Http;
 
+use App\Inventory\Application\AdjustStock;
 use App\Inventory\Application\IssueStock;
 use App\Inventory\Application\ProductNotFound;
 use App\Inventory\Application\QuantityMustBeWhole;
@@ -14,6 +15,8 @@ use App\Inventory\Domain\Model\InsufficientStock;
 use App\Inventory\Domain\Model\InvalidMovement;
 use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Repository\WarehouseRepository;
+use App\Inventory\UI\Http\Form\AdjustStockData;
+use App\Inventory\UI\Http\Form\AdjustStockType;
 use App\Inventory\UI\Http\Form\IssueStockData;
 use App\Inventory\UI\Http\Form\IssueStockType;
 use App\Inventory\UI\Http\Form\ReceiveStockData;
@@ -36,6 +39,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class StockMovementController extends AbstractController
 {
@@ -150,7 +154,45 @@ final class StockMovementController extends AbstractController
         return $this->render('inventory/stock/transfer.html.twig', ['form' => $form]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/stock/adjust', name: 'inventory_stock_adjust', methods: ['GET', 'POST'])]
+    public function adjust(Request $request): Response
+    {
+        $data = new AdjustStockData();
+        $form = $this->createForm(AdjustStockType::class, $data, [
+            'products' => $this->productChoices(),
+            'warehouses' => $this->warehouseChoices(),
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->commandBus->dispatch(new AdjustStock(
+                    StockMovementId::generate(),
+                    ProductId::fromString($data->productId ?? ''),
+                    WarehouseId::fromString($data->warehouseId ?? ''),
+                    Quantity::fromString($data->quantity ?? ''),
+                    AdjustStockData::UP === $data->direction,
+                    $data->reason ?? '',
+                    $this->currentUser->id(),
+                ));
+
+                $this->addFlash('success', 'Zapisano korektę.');
+
+                return $this->redirectToRoute('inventory_stock_index');
+            } catch (Exception $e) {
+                if (!$this->addMovementError($form, $e)) {
+                    throw $e;
+                }
+            }
+        }
+
+        return $this->render('inventory/stock/adjust.html.twig', ['form' => $form]);
+    }
+
     /**
+     * Shows a known movement error next to the field it is about.
+     *
      * @param FormInterface<mixed> $form
      *
      * @return bool false when the exception is not a movement error and has to be rethrown

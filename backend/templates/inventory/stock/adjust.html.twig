@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Korekta stanu{% endblock %}
+
+{% block body %}
+    <article>
+        <h1>Korekta stanu</h1>
+        {{ form_start(form) }}
+            {{ form_row(form.productId) }}
+            {{ form_row(form.warehouseId) }}
+            {{ form_row(form.direction) }}
+            {{ form_row(form.quantity) }}
+            {{ form_row(form.reason) }}
+            {{ form_rest(form) }}
+            <button type="submit">Zapisz korektę</button>
+            <a href="{{ path('inventory_stock_index') }}" role="button" class="secondary outline">Anuluj</a>
+        {{ form_end(form) }}
+    </article>
+{% endblock %}

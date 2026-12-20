@@ -11,6 +11,9 @@
         <a href="{{ path('inventory_stock_receive') }}" role="button">Przyjmij towar</a>
         <a href="{{ path('inventory_stock_issue') }}" role="button">Wydaj</a>
         <a href="{{ path('inventory_stock_transfer') }}" role="button">Przesuń</a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('inventory_stock_adjust') }}" role="button" class="secondary">Korekta</a>
+        {% endif %}
     </p>
 
     {% if rows is empty %}

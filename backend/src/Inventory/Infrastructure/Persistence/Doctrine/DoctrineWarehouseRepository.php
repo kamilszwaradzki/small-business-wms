@@ -56,4 +56,10 @@ final readonly class DoctrineWarehouseRepository implements WarehouseRepository
                 ->findBy([], ['code.code' => 'ASC']),
         );
     }
+
+    #[Override]
+    public function remove(Warehouse $warehouse): void
+    {
+        $this->entityManager->remove($warehouse);
+    }
 }

@@ -18,4 +18,6 @@ interface WarehouseRepository
 
     /** @return list<Warehouse> */
     public function all(): array;
+
+    public function remove(Warehouse $warehouse): void;
 }

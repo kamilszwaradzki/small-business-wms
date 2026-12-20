@@ -4,10 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Inventory;
 
+use App\Catalog\Application\CreateProduct;
+use App\Catalog\Domain\Model\Sku;
+use App\Catalog\Domain\Model\Unit;
 use App\Identity\Domain\Model\Role;
+use App\Inventory\Application\ReceiveStock;
+use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Model\Warehouse;
 use App\Inventory\Domain\Model\WarehouseCode;
 use App\Inventory\Domain\Repository\WarehouseRepository;
+use App\Shared\Application\CommandBus;
+use App\Shared\Domain\Model\ProductId;
+use App\Shared\Domain\Model\Quantity;
+use App\Shared\Domain\Model\UserId;
 use App\Shared\Domain\Model\WarehouseId;
 use App\Tests\Functional\LogsInUsers;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -43,6 +52,7 @@ final class WarehouseTest extends WebTestCase
         self::assertSelectorTextContains('table', 'Main warehouse');
         self::assertSelectorNotExists('a[href="/warehouses/new"]');
         self::assertSelectorTextNotContains('table', 'Edytuj');
+        self::assertSelectorNotExists('form[action$="/delete"]');
     }
 
     public function testWarehouseUserCannotOpenCreateForm(): void
@@ -150,6 +160,68 @@ final class WarehouseTest extends WebTestCase
         $this->client->request('GET', '/warehouses/'.WarehouseId::generate().'/edit');
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAdminDeletesWarehouseWithoutMovements(): void
+    {
+        $warehouse = $this->givenWarehouse('WH-01', 'Main warehouse');
+        $this->logIn($this->client, Role::ADMIN);
+
+        $this->clickDelete($warehouse);
+
+        self::assertResponseRedirects('/warehouses');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'Magazyn został usunięty.');
+        self::assertSelectorTextContains('main', 'Brak magazynów.');
+        self::assertNull($this->warehouses()->byId($warehouse->id()));
+    }
+
+    public function testAdminCannotDeleteWarehouseWithMovements(): void
+    {
+        $warehouse = $this->givenWarehouse('WH-01', 'Main warehouse');
+        $productId = ProductId::generate();
+        $bus = self::getContainer()->get(CommandBus::class);
+        $bus->dispatch(new CreateProduct($productId, new Sku('SHR-1'), 'Shrimps', Unit::KG, null));
+        $bus->dispatch(new ReceiveStock(StockMovementId::generate(), $productId, $warehouse->id(), Quantity::fromString('1'), null, UserId::generate()));
+        $this->logIn($this->client, Role::ADMIN);
+
+        $this->clickDelete($warehouse);
+
+        self::assertResponseRedirects('/warehouses');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-error', 'Nie można usunąć magazynu, który ma ruchy towaru.');
+        self::assertSelectorTextContains('table', 'WH-01');
+        self::assertNotNull($this->warehouses()->byId($warehouse->id()));
+    }
+
+    public function testWarehouseUserCannotDelete(): void
+    {
+        $warehouse = $this->givenWarehouse('WH-01', 'Main warehouse');
+        $this->logIn($this->client, Role::WAREHOUSE);
+
+        $this->client->request('POST', '/warehouses/'.$warehouse->id().'/delete');
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull($this->warehouses()->byId($warehouse->id()));
+    }
+
+    public function testDeleteWithInvalidTokenDoesNothing(): void
+    {
+        $warehouse = $this->givenWarehouse('WH-01', 'Main warehouse');
+        $this->logIn($this->client, Role::ADMIN);
+
+        $this->client->request('POST', '/warehouses/'.$warehouse->id().'/delete', ['_token' => 'forged']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull($this->warehouses()->byId($warehouse->id()));
+    }
+
+    private function clickDelete(Warehouse $warehouse): void
+    {
+        $crawler = $this->client->request('GET', '/warehouses');
+        self::assertResponseIsSuccessful();
+
+        $this->client->submit($crawler->filter('form[action="/warehouses/'.$warehouse->id().'/delete"]')->form());
     }
 
     private function givenWarehouse(string $code, string $name): Warehouse

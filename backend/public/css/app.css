@@ -47,3 +47,15 @@
         color: #ffda6a;
     }
 }
+
+/* A one-button form, such as delete, sitting next to a link in a table row. */
+form.inline {
+    display: inline;
+    margin: 0 0 0 var(--pico-spacing);
+}
+
+form.inline button {
+    width: auto;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+}

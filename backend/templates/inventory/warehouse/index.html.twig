@@ -30,7 +30,13 @@
                         <td>{{ warehouse.name }}</td>
                         <td>{{ warehouse.address ?? '—' }}</td>
                         {% if is_granted('ROLE_ADMIN') %}
-                            <td><a href="{{ path('inventory_warehouse_edit', {id: warehouse.id.value}) }}">Edytuj</a></td>
+                            <td>
+                                <a href="{{ path('inventory_warehouse_edit', {id: warehouse.id.value}) }}">Edytuj</a>
+                                <form method="post" action="{{ path('inventory_warehouse_delete', {id: warehouse.id.value}) }}" class="inline" onsubmit="return confirm('Usunąć magazyn {{ warehouse.code.value }}?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete-warehouse-' ~ warehouse.id.value) }}">
+                                    <button type="submit" class="secondary outline">Usuń</button>
+                                </form>
+                            </td>
                         {% endif %}
                     </tr>
                 {% endfor %}

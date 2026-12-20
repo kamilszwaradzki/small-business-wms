@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Inventory\UI\Http;
 
 use App\Inventory\Application\CreateWarehouse;
+use App\Inventory\Application\DeleteWarehouse;
 use App\Inventory\Application\UpdateWarehouse;
 use App\Inventory\Application\WarehouseCodeTaken;
+use App\Inventory\Application\WarehouseHasMovements;
 use App\Inventory\Application\WarehouseNotFound;
 use App\Inventory\Domain\Model\InvalidAddress;
 use App\Inventory\Domain\Model\InvalidName;
@@ -105,5 +107,25 @@ final class WarehouseController extends AbstractController
         }
 
         return $this->render('inventory/warehouse/edit.html.twig', ['form' => $form, 'warehouse' => $warehouse]);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/warehouses/{id}/delete', name: 'inventory_warehouse_delete', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function delete(string $id, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('delete-warehouse-'.$id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        try {
+            $this->commandBus->dispatch(new DeleteWarehouse(WarehouseId::fromString($id)));
+            $this->addFlash('success', 'Magazyn został usunięty.');
+        } catch (WarehouseNotFound) {
+            throw $this->createNotFoundException();
+        } catch (WarehouseHasMovements) {
+            $this->addFlash('error', 'Nie można usunąć magazynu, który ma ruchy towaru.');
+        }
+
+        return $this->redirectToRoute('inventory_warehouse_index');
     }
 }

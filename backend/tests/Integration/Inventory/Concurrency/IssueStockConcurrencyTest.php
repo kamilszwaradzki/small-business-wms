@@ -74,9 +74,12 @@ final class IssueStockConcurrencyTest extends KernelTestCase
         foreach ($workers as $worker) {
             $worker->start();
         }
-        $outputs = [];
+        // Wait for all of them first: a worker still running would race tearDown's cleanup.
         foreach ($workers as $worker) {
             $worker->wait();
+        }
+        $outputs = [];
+        foreach ($workers as $worker) {
             self::assertTrue($worker->isSuccessful(), $worker->getOutput().$worker->getErrorOutput());
             $outputs[] = trim($worker->getOutput());
         }

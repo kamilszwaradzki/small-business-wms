@@ -16,8 +16,15 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineStockLevelRepositoryTest extends KernelTestCase
 {
+    use SeedsProductsAndWarehouses;
+
     private StockLevelRepository $levels;
     private EntityManagerInterface $entityManager;
+
+    private function entityManager(): EntityManagerInterface
+    {
+        return $this->entityManager;
+    }
 
     protected function setUp(): void
     {
@@ -47,8 +54,8 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
 
     public function testCreatesEmptyLevelOnFirstUse(): void
     {
-        $productId = ProductId::generate();
-        $warehouseId = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
 
         $level = $this->levels->lockOrCreate($productId, $warehouseId);
 
@@ -59,8 +66,8 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
 
     public function testKeepsExistingQuantity(): void
     {
-        $productId = ProductId::generate();
-        $warehouseId = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
         $level = $this->levels->lockOrCreate($productId, $warehouseId);
         $level->increase(Quantity::fromString('2.5'));
         $this->levels->save($level);
@@ -74,12 +81,12 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
 
     public function testListsLevelsOfProductInEveryWarehouse(): void
     {
-        $productId = ProductId::generate();
-        $first = WarehouseId::generate();
-        $second = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $first = $this->givenWarehouse();
+        $second = $this->givenWarehouse();
         $this->levels->lockOrCreate($productId, $first);
         $this->levels->lockOrCreate($productId, $second);
-        $this->levels->lockOrCreate(ProductId::generate(), $first);
+        $this->levels->lockOrCreate($this->givenProduct(), $first);
         $this->entityManager->clear();
 
         $found = $this->levels->forProduct($productId);
@@ -94,11 +101,11 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
 
     public function testListsOnlyLevelsInStock(): void
     {
-        $productId = ProductId::generate();
-        $withStock = $this->levels->lockOrCreate($productId, WarehouseId::generate());
+        $productId = $this->givenProduct();
+        $withStock = $this->levels->lockOrCreate($productId, $this->givenWarehouse());
         $withStock->increase(Quantity::fromString('0.001'));
         $this->levels->save($withStock);
-        $this->levels->lockOrCreate($productId, WarehouseId::generate());
+        $this->levels->lockOrCreate($productId, $this->givenWarehouse());
         $this->entityManager->clear();
 
         $found = array_values(array_filter(
@@ -112,8 +119,8 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
 
     public function testDatabaseRejectsNegativeStock(): void
     {
-        $productId = ProductId::generate();
-        $warehouseId = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
         $this->levels->lockOrCreate($productId, $warehouseId);
 
         $this->expectException(DriverException::class);

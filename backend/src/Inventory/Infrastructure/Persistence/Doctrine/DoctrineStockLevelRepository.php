@@ -10,6 +10,7 @@ use App\Shared\Domain\Model\ProductId;
 use App\Shared\Domain\Model\WarehouseId;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\TransactionRequiredException;
 use LogicException;
 use Override;
 
@@ -23,6 +24,11 @@ final readonly class DoctrineStockLevelRepository implements StockLevelRepositor
     #[Override]
     public function lockOrCreate(ProductId $productId, WarehouseId $warehouseId): StockLevel
     {
+        // Checked before the insert, which would otherwise commit on its own.
+        if (!$this->entityManager->getConnection()->isTransactionActive()) {
+            throw TransactionRequiredException::transactionRequired();
+        }
+
         $this->entityManager->getConnection()->executeStatement(
             'INSERT INTO inventory_stock_levels (product_id, warehouse_id, on_hand_milli)
             VALUES (:product, :warehouse, 0)

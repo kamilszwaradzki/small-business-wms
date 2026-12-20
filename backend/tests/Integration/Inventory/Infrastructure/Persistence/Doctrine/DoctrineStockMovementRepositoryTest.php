@@ -15,13 +15,21 @@ use App\Shared\Domain\Model\Quantity;
 use App\Shared\Domain\Model\UserId;
 use App\Shared\Domain\Model\WarehouseId;
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineStockMovementRepositoryTest extends KernelTestCase
 {
+    use SeedsProductsAndWarehouses;
+
     private StockMovementRepository $movements;
     private EntityManagerInterface $entityManager;
+
+    private function entityManager(): EntityManagerInterface
+    {
+        return $this->entityManager;
+    }
 
     protected function setUp(): void
     {
@@ -32,8 +40,8 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
 
     public function testStoresReceiptWithReference(): void
     {
-        $productId = ProductId::generate();
-        $warehouseId = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
         $userId = UserId::generate();
         $receipt = StockMovement::receipt(StockMovementId::generate(), $productId, $warehouseId, Quantity::fromString('2.5'), new ExternalReference('tms', 'SHP:1'), $userId, new DateTimeImmutable('2026-12-20 10:00:00+01:00'));
 
@@ -55,8 +63,8 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
 
     public function testStoresIssueWithoutReference(): void
     {
-        $productId = ProductId::generate();
-        $warehouseId = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
         $this->movements->add($this->issue($productId, $warehouseId, '2026-12-20 10:00:00'));
         $this->entityManager->clear();
 
@@ -69,8 +77,8 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
 
     public function testStoresAdjustmentReason(): void
     {
-        $productId = ProductId::generate();
-        $this->movements->add(StockMovement::adjustDown(StockMovementId::generate(), $productId, WarehouseId::generate(), Quantity::fromString('1'), 'broken box', UserId::generate(), new DateTimeImmutable()));
+        $productId = $this->givenProduct();
+        $this->movements->add(StockMovement::adjustDown(StockMovementId::generate(), $productId, $this->givenWarehouse(), Quantity::fromString('1'), 'broken box', UserId::generate(), new DateTimeImmutable()));
         $this->entityManager->clear();
 
         $found = $this->single($productId);
@@ -80,13 +88,13 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
 
     public function testListsProductMovementsNewestFirst(): void
     {
-        $productId = ProductId::generate();
-        $warehouseId = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
         $older = $this->issue($productId, $warehouseId, '2026-12-20 09:00:00');
         $newer = $this->issue($productId, $warehouseId, '2026-12-20 11:00:00');
         $this->movements->add($older);
         $this->movements->add($newer);
-        $this->movements->add($this->issue(ProductId::generate(), $warehouseId, '2026-12-20 10:00:00'));
+        $this->movements->add($this->issue($this->givenProduct(), $warehouseId, '2026-12-20 10:00:00'));
         $this->entityManager->clear();
 
         $found = $this->movements->forProduct($productId);
@@ -98,8 +106,8 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
 
     public function testBreaksTiesWithinTheSameSecondByMovementId(): void
     {
-        $productId = ProductId::generate();
-        $warehouseId = WarehouseId::generate();
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
         $first = $this->issue($productId, $warehouseId, '2026-12-20 10:00:00');
         $second = $this->issue($productId, $warehouseId, '2026-12-20 10:00:00');
         // Stored oldest first, so the database's natural order alone would put $first on top.
@@ -115,14 +123,38 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
 
     public function testKnowsWhetherWarehouseHasMovements(): void
     {
-        $source = WarehouseId::generate();
-        $target = WarehouseId::generate();
-        $this->movements->add(StockMovement::transfer(StockMovementId::generate(), ProductId::generate(), $source, $target, Quantity::fromString('1'), null, UserId::generate(), new DateTimeImmutable()));
+        $source = $this->givenWarehouse();
+        $target = $this->givenWarehouse();
+        $this->movements->add(StockMovement::transfer(StockMovementId::generate(), $this->givenProduct(), $source, $target, Quantity::fromString('1'), null, UserId::generate(), new DateTimeImmutable()));
         $this->entityManager->clear();
 
         self::assertTrue($this->movements->existsForWarehouse($source));
         self::assertTrue($this->movements->existsForWarehouse($target));
         self::assertFalse($this->movements->existsForWarehouse(WarehouseId::generate()));
+    }
+
+    public function testDatabaseRejectsMovementOfUnknownProduct(): void
+    {
+        $this->expectException(ForeignKeyConstraintViolationException::class);
+
+        $this->movements->add($this->issue(ProductId::generate(), $this->givenWarehouse(), '2026-12-20 10:00:00'));
+    }
+
+    public function testDatabaseRejectsMovementInUnknownWarehouse(): void
+    {
+        $this->expectException(ForeignKeyConstraintViolationException::class);
+
+        $this->movements->add($this->issue($this->givenProduct(), WarehouseId::generate(), '2026-12-20 10:00:00'));
+    }
+
+    public function testDatabaseKeepsWarehouseThatHasMovements(): void
+    {
+        $warehouseId = $this->givenWarehouse();
+        $this->movements->add($this->issue($this->givenProduct(), $warehouseId, '2026-12-20 10:00:00'));
+
+        $this->expectException(ForeignKeyConstraintViolationException::class);
+
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM inventory_warehouses WHERE id = :id', ['id' => (string) $warehouseId]);
     }
 
     private function issue(ProductId $productId, WarehouseId $warehouseId, string $at): StockMovement

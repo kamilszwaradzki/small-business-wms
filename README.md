@@ -32,3 +32,5 @@ Roles: `warehouse` (default) and `admin`. Login is limited to 5 failed attempts 
 ## Decisions
 
 - [ADR 0001: stock is calculated from movements](docs/adr/0001-stock-from-movements.md)
+- [ADR 0002: integration with the TMS through a contract](docs/adr/0002-integration-with-tms.md)
+- [ADR 0003: foreign keys across module tables](docs/adr/0003-foreign-keys-across-modules.md)

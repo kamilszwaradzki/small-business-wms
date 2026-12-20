@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Inventory\UI\Http;
 
 use App\Inventory\Application\AdjustStock;
+use App\Inventory\Application\CountStock;
 use App\Inventory\Application\IssueStock;
 use App\Inventory\Application\ProductNotFound;
 use App\Inventory\Application\QuantityMustBeWhole;
 use App\Inventory\Application\ReceiveStock;
+use App\Inventory\Application\StockAlreadyMatches;
 use App\Inventory\Application\TransferStock;
 use App\Inventory\Application\WarehouseNotFound;
 use App\Inventory\Domain\Model\InsufficientStock;
@@ -17,6 +19,8 @@ use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Repository\WarehouseRepository;
 use App\Inventory\UI\Http\Form\AdjustStockData;
 use App\Inventory\UI\Http\Form\AdjustStockType;
+use App\Inventory\UI\Http\Form\CountStockData;
+use App\Inventory\UI\Http\Form\CountStockType;
 use App\Inventory\UI\Http\Form\IssueStockData;
 use App\Inventory\UI\Http\Form\IssueStockType;
 use App\Inventory\UI\Http\Form\ReceiveStockData;
@@ -192,6 +196,45 @@ final class StockMovementController extends AbstractController
         return $this->render('inventory/stock/adjust.html.twig', ['form' => $form]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/stock/count', name: 'inventory_stock_count', methods: ['GET', 'POST'])]
+    public function count(Request $request): Response
+    {
+        $data = new CountStockData();
+        $form = $this->createForm(CountStockType::class, $data, [
+            'products' => $this->productChoices(),
+            'warehouses' => $this->warehouseChoices(),
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->commandBus->dispatch(new CountStock(
+                    StockMovementId::generate(),
+                    ProductId::fromString($data->productId ?? ''),
+                    WarehouseId::fromString($data->warehouseId ?? ''),
+                    Quantity::fromString($data->counted ?? ''),
+                    $data->note,
+                    $this->currentUser->id(),
+                ));
+
+                $this->addFlash('success', 'Zapisano stan z inwentaryzacji.');
+
+                return $this->redirectToRoute('inventory_stock_index');
+            } catch (StockAlreadyMatches) {
+                $this->addFlash('warning', 'Stan się zgadza, nic nie zapisano.');
+
+                return $this->redirectToRoute('inventory_stock_index');
+            } catch (Exception $e) {
+                if (!$this->addMovementError($form, $e, quantityField: 'counted')) {
+                    throw $e;
+                }
+            }
+        }
+
+        return $this->render('inventory/stock/count.html.twig', ['form' => $form]);
+    }
+
     /**
      * Shows a known movement error next to the field it is about.
      *
@@ -204,12 +247,13 @@ final class StockMovementController extends AbstractController
         Exception $e,
         string $warehouseField = 'warehouseId',
         string $warehouseMessage = 'Ten magazyn już nie istnieje.',
+        string $quantityField = 'quantity',
     ): bool {
         [$field, $message] = match (true) {
-            $e instanceof InvalidQuantity => ['quantity', 'Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'],
-            $e instanceof QuantityMustBeWhole => ['quantity', 'Ten produkt liczy się w całych sztukach.'],
-            $e instanceof InvalidMovement => ['quantity', 'Ilość musi być większa od zera.'],
-            $e instanceof InsufficientStock => ['quantity', 'Za mało towaru na stanie.'],
+            $e instanceof InvalidQuantity => [$quantityField, 'Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'],
+            $e instanceof QuantityMustBeWhole => [$quantityField, 'Ten produkt liczy się w całych sztukach.'],
+            $e instanceof InvalidMovement => [$quantityField, 'Ilość musi być większa od zera.'],
+            $e instanceof InsufficientStock => [$quantityField, 'Za mało towaru na stanie.'],
             $e instanceof ProductNotFound => ['productId', 'Ten produkt już nie istnieje.'],
             $e instanceof WarehouseNotFound => [$warehouseField, $warehouseMessage],
             $e instanceof InvalidExternalReference => ['document', 'Numer dokumentu: bez spacji i polskich liter, najwyżej 64 znaki.'],

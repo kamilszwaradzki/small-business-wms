@@ -13,6 +13,7 @@
         <a href="{{ path('inventory_stock_transfer') }}" role="button">Przesuń</a>
         {% if is_granted('ROLE_ADMIN') %}
             <a href="{{ path('inventory_stock_adjust') }}" role="button" class="secondary">Korekta</a>
+            <a href="{{ path('inventory_stock_count') }}" role="button" class="secondary">Inwentaryzacja</a>
         {% endif %}
     </p>
 

@@ -3,7 +3,7 @@
 A warehouse management system for small businesses, in Symfony 7.4: products with photos, stock per warehouse
 calculated from movements, reservations, goods in transit from suppliers, and QR labels.
 
-Status: work in progress; login with roles, warehouses and products (list and search for everyone, create and edit for admins) and a stock levels table per product and warehouse are in place. Receipts, issues and transfers can be entered through forms by every user, adjustments with a required reason by admins only; each movement records who made it, and row locks keep concurrent issues from taking more than is on hand. Scope and domain rules are in [docs/plan-mvp.md](docs/plan-mvp.md).
+Status: work in progress; login with roles, warehouses and products (list and search for everyone, create and edit for admins) and a stock levels table per product and warehouse are in place. Receipts, issues and transfers can be entered through forms by every user, with an optional document number; admins can also adjust stock with a required reason, or enter a counted quantity and have the difference recorded as an adjustment. Each movement records who made it; row locks keep concurrent issues from taking more than is on hand, and transfers lock both warehouses in a fixed order so opposite transfers cannot deadlock, which tests with parallel worker processes check. Scope and domain rules are in [docs/plan-mvp.md](docs/plan-mvp.md).
 
 ## Stack
 

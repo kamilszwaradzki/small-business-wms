@@ -49,7 +49,7 @@ final class StockReceiveTest extends WebTestCase
     {
         $this->logIn($this->client, Role::WAREHOUSE);
 
-        $this->submit($this->shrimps, '2,5', 'tms', 'SHP-1');
+        $this->submit($this->shrimps, '2,5', 'PZ/1/2026');
 
         self::assertResponseRedirects('/stock');
         $this->client->followRedirect();
@@ -58,7 +58,7 @@ final class StockReceiveTest extends WebTestCase
 
         $movements = self::getContainer()->get(StockMovementRepository::class)->forProduct($this->shrimps);
         self::assertCount(1, $movements);
-        self::assertSame('tms:SHP-1', $movements[0]->reference()?->toString());
+        self::assertSame('manual:PZ/1/2026', $movements[0]->reference()?->toString());
     }
 
     public function testRecordsWhoReceivedTheStock(): void
@@ -72,6 +72,7 @@ final class StockReceiveTest extends WebTestCase
         self::assertInstanceOf(SecurityUser::class, $user);
         self::assertCount(1, $movements);
         self::assertTrue($movements[0]->createdBy()->equals($user->id()));
+        self::assertNull($movements[0]->reference());
     }
 
     /** @return iterable<string, array{string, ?string, ?string, string}> */
@@ -80,23 +81,23 @@ final class StockReceiveTest extends WebTestCase
         yield 'fraction of boxes' => ['boxes', '2,5', null, 'Ten produkt liczy się w całych sztukach.'];
         yield 'not a number' => ['shrimps', 'abc', null, 'Podaj ilość'];
         yield 'zero' => ['shrimps', '0', null, 'Ilość musi być większa od zera.'];
-        yield 'only half of reference' => ['shrimps', '1', 'tms', 'Podaj system i numer dokumentu'];
+        yield 'document with a space' => ['shrimps', '1', 'WZ 12/2026', 'Numer dokumentu: bez spacji'];
     }
 
     #[DataProvider('invalidInputs')]
-    public function testShowsErrorAndStoresNothing(string $product, string $quantity, ?string $system, string $error): void
+    public function testShowsErrorAndStoresNothing(string $product, string $quantity, ?string $document, string $error): void
     {
         $this->logIn($this->client, Role::WAREHOUSE);
         $productId = 'boxes' === $product ? $this->boxes : $this->shrimps;
 
-        $this->submit($productId, $quantity, $system);
+        $this->submit($productId, $quantity, $document);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('form[name="receive_stock"]', $error);
         self::assertSame([], self::getContainer()->get(StockMovementRepository::class)->forProduct($productId));
     }
 
-    private function submit(ProductId $productId, string $quantity, ?string $system = null, ?string $id = null): void
+    private function submit(ProductId $productId, string $quantity, ?string $document = null): void
     {
         $crawler = $this->client->request('GET', '/stock/receive');
         self::assertResponseIsSuccessful();
@@ -105,8 +106,7 @@ final class StockReceiveTest extends WebTestCase
             'receive_stock[productId]' => (string) $productId,
             'receive_stock[warehouseId]' => (string) $this->warehouseId,
             'receive_stock[quantity]' => $quantity,
-            'receive_stock[referenceSystem]' => $system ?? '',
-            'receive_stock[referenceId]' => $id ?? '',
+            'receive_stock[document]' => $document ?? '',
         ]));
     }
 

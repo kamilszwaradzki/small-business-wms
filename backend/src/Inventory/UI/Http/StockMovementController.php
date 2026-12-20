@@ -43,6 +43,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class StockMovementController extends AbstractController
 {
+    private const MANUAL_SYSTEM = 'manual';
+
     public function __construct(
         private readonly ProductCatalog $catalog,
         private readonly WarehouseRepository $warehouses,
@@ -68,7 +70,7 @@ final class StockMovementController extends AbstractController
                     ProductId::fromString($data->productId ?? ''),
                     WarehouseId::fromString($data->warehouseId ?? ''),
                     Quantity::fromString($data->quantity ?? ''),
-                    $this->reference($data->referenceSystem, $data->referenceId),
+                    $this->reference($data->document),
                     $this->currentUser->id(),
                 ));
 
@@ -102,7 +104,7 @@ final class StockMovementController extends AbstractController
                     ProductId::fromString($data->productId ?? ''),
                     WarehouseId::fromString($data->warehouseId ?? ''),
                     Quantity::fromString($data->quantity ?? ''),
-                    $this->reference($data->referenceSystem, $data->referenceId),
+                    $this->reference($data->document),
                     $this->currentUser->id(),
                 ));
 
@@ -137,7 +139,7 @@ final class StockMovementController extends AbstractController
                     WarehouseId::fromString($data->fromWarehouseId ?? ''),
                     WarehouseId::fromString($data->toWarehouseId ?? ''),
                     Quantity::fromString($data->quantity ?? ''),
-                    $this->reference($data->referenceSystem, $data->referenceId),
+                    $this->reference($data->document),
                     $this->currentUser->id(),
                 ));
 
@@ -210,7 +212,7 @@ final class StockMovementController extends AbstractController
             $e instanceof InsufficientStock => ['quantity', 'Za mało towaru na stanie.'],
             $e instanceof ProductNotFound => ['productId', 'Ten produkt już nie istnieje.'],
             $e instanceof WarehouseNotFound => [$warehouseField, $warehouseMessage],
-            $e instanceof InvalidExternalReference, $e instanceof MissingReferencePart => ['referenceId', 'Podaj system i numer dokumentu (bez spacji) albo zostaw oba pola puste.'],
+            $e instanceof InvalidExternalReference => ['document', 'Numer dokumentu: bez spacji i polskich liter, najwyżej 64 znaki.'],
             default => [null, null],
         };
 
@@ -244,17 +246,11 @@ final class StockMovementController extends AbstractController
         return $choices;
     }
 
-    private function reference(?string $system, ?string $id): ?ExternalReference
+    /** Documents typed in by hand; other systems send their own system name through the API. */
+    private function reference(?string $document): ?ExternalReference
     {
-        $system = trim($system ?? '');
-        $id = trim($id ?? '');
-        if ('' === $system && '' === $id) {
-            return null;
-        }
-        if ('' === $system || '' === $id) {
-            throw new MissingReferencePart();
-        }
+        $document = trim($document ?? '');
 
-        return new ExternalReference($system, $id);
+        return '' === $document ? null : new ExternalReference(self::MANUAL_SYSTEM, $document);
     }
 }

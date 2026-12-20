@@ -54,7 +54,7 @@ final class StockIssueTest extends WebTestCase
     {
         $this->logIn($this->client, Role::WAREHOUSE);
 
-        $this->submit($this->shrimps, '1', 'tms', 'ORD-7');
+        $this->submit($this->shrimps, '1', 'WZ/7/2026');
 
         self::assertResponseRedirects('/stock');
         $this->client->followRedirect();
@@ -64,7 +64,7 @@ final class StockIssueTest extends WebTestCase
         $movements = self::getContainer()->get(StockMovementRepository::class)->forProduct($this->shrimps);
         self::assertCount(2, $movements);
         self::assertSame(MovementType::ISSUE, $movements[0]->type());
-        self::assertSame('tms:ORD-7', $movements[0]->reference()?->toString());
+        self::assertSame('manual:WZ/7/2026', $movements[0]->reference()?->toString());
     }
 
     public function testRejectsIssuingMoreThanOnHand(): void
@@ -88,7 +88,7 @@ final class StockIssueTest extends WebTestCase
         self::assertSelectorTextContains('form[name="issue_stock"]', 'Ten produkt liczy się w całych sztukach.');
     }
 
-    private function submit(ProductId $productId, string $quantity, ?string $system = null, ?string $id = null): void
+    private function submit(ProductId $productId, string $quantity, ?string $document = null): void
     {
         $crawler = $this->client->request('GET', '/stock/issue');
         self::assertResponseIsSuccessful();
@@ -97,8 +97,7 @@ final class StockIssueTest extends WebTestCase
             'issue_stock[productId]' => (string) $productId,
             'issue_stock[warehouseId]' => (string) $this->warehouseId,
             'issue_stock[quantity]' => $quantity,
-            'issue_stock[referenceSystem]' => $system ?? '',
-            'issue_stock[referenceId]' => $id ?? '',
+            'issue_stock[document]' => $document ?? '',
         ]));
     }
 

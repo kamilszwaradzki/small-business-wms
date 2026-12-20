@@ -53,7 +53,7 @@ final class StockTransferTest extends WebTestCase
     {
         $this->logIn($this->client, Role::WAREHOUSE);
 
-        $this->submit($this->poznan, $this->gdansk, '1', 'tms', 'TRF-3');
+        $this->submit($this->poznan, $this->gdansk, '1', 'MM/3/2026');
 
         self::assertResponseRedirects('/stock');
         $crawler = $this->client->followRedirect();
@@ -64,7 +64,7 @@ final class StockTransferTest extends WebTestCase
         $movements = self::getContainer()->get(StockMovementRepository::class)->forProduct($this->shrimps);
         self::assertCount(2, $movements);
         self::assertSame(MovementType::TRANSFER, $movements[0]->type());
-        self::assertSame('tms:TRF-3', $movements[0]->reference()?->toString());
+        self::assertSame('manual:MM/3/2026', $movements[0]->reference()?->toString());
     }
 
     public function testRejectsSameWarehouse(): void
@@ -100,7 +100,7 @@ final class StockTransferTest extends WebTestCase
         $this->assertOnlyTheReceipt();
     }
 
-    private function submit(WarehouseId $from, WarehouseId $to, string $quantity, ?string $system = null, ?string $id = null): void
+    private function submit(WarehouseId $from, WarehouseId $to, string $quantity, ?string $document = null): void
     {
         $crawler = $this->client->request('GET', '/stock/transfer');
         self::assertResponseIsSuccessful();
@@ -110,8 +110,7 @@ final class StockTransferTest extends WebTestCase
             'transfer_stock[fromWarehouseId]' => (string) $from,
             'transfer_stock[toWarehouseId]' => (string) $to,
             'transfer_stock[quantity]' => $quantity,
-            'transfer_stock[referenceSystem]' => $system ?? '',
-            'transfer_stock[referenceId]' => $id ?? '',
+            'transfer_stock[document]' => $document ?? '',
         ]));
     }
 

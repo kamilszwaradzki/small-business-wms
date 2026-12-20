@@ -17,7 +17,5 @@ final class IssueStockData
     #[Assert\NotBlank(message: 'Podaj ilość.')]
     public ?string $quantity = null;
 
-    public ?string $referenceSystem = null;
-
-    public ?string $referenceId = null;
+    public ?string $document = null;
 }

@@ -38,14 +38,11 @@ final class TransferStockType extends AbstractType
                 'help' => 'Np. 3 albo 2,5. Sztuki i kartony tylko w całości.',
                 'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off'],
             ])
-            ->add('referenceSystem', TextType::class, [
-                'label' => 'System',
+            ->add('document', TextType::class, [
+                'label' => 'Numer dokumentu',
                 'required' => false,
-                'help' => 'Np. tms, razem z numerem zlecenia.',
-            ])
-            ->add('referenceId', TextType::class, [
-                'label' => 'Numer zlecenia',
-                'required' => false,
+                'help' => 'Opcjonalnie, np. WZ/12/2026.',
+                'attr' => ['autocomplete' => 'off'],
             ])
         ;
     }

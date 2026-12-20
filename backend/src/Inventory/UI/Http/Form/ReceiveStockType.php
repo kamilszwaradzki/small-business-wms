@@ -33,14 +33,11 @@ final class ReceiveStockType extends AbstractType
                 'help' => 'Np. 3 albo 2,5. Sztuki i kartony tylko w całości.',
                 'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off'],
             ])
-            ->add('referenceSystem', TextType::class, [
-                'label' => 'System źródłowy',
-                'required' => false,
-                'help' => 'Np. tms. Podaj razem z numerem dokumentu.',
-            ])
-            ->add('referenceId', TextType::class, [
+            ->add('document', TextType::class, [
                 'label' => 'Numer dokumentu',
                 'required' => false,
+                'help' => 'Opcjonalnie, np. WZ/12/2026.',
+                'attr' => ['autocomplete' => 'off'],
             ])
         ;
     }

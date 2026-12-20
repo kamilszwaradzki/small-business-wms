@@ -9,10 +9,7 @@
             {{ form_row(form.productId) }}
             {{ form_row(form.warehouseId) }}
             {{ form_row(form.quantity) }}
-            <fieldset class="grid">
-                {{ form_row(form.referenceSystem) }}
-                {{ form_row(form.referenceId) }}
-            </fieldset>
+            {{ form_row(form.document) }}
             {{ form_rest(form) }}
             <button type="submit">Przyjmij</button>
             <a href="{{ path('inventory_stock_index') }}" role="button" class="secondary outline">Anuluj</a>

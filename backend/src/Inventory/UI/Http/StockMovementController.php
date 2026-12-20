@@ -29,8 +29,10 @@ use App\Shared\Domain\Model\InvalidQuantity;
 use App\Shared\Domain\Model\ProductId;
 use App\Shared\Domain\Model\Quantity;
 use App\Shared\Domain\Model\WarehouseId;
+use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -69,18 +71,10 @@ final class StockMovementController extends AbstractController
                 $this->addFlash('success', 'Przyjęto towar.');
 
                 return $this->redirectToRoute('inventory_stock_index');
-            } catch (InvalidQuantity) {
-                $form->get('quantity')->addError(new FormError('Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'));
-            } catch (QuantityMustBeWhole) {
-                $form->get('quantity')->addError(new FormError('Ten produkt liczy się w całych sztukach.'));
-            } catch (InvalidMovement) {
-                $form->get('quantity')->addError(new FormError('Ilość musi być większa od zera.'));
-            } catch (InvalidExternalReference|MissingReferencePart) {
-                $form->get('referenceId')->addError(new FormError('Podaj system i numer dokumentu (bez spacji) albo zostaw oba pola puste.'));
-            } catch (ProductNotFound) {
-                $form->get('productId')->addError(new FormError('Ten produkt już nie istnieje.'));
-            } catch (WarehouseNotFound) {
-                $form->get('warehouseId')->addError(new FormError('Ten magazyn już nie istnieje.'));
+            } catch (Exception $e) {
+                if (!$this->addMovementError($form, $e)) {
+                    throw $e;
+                }
             }
         }
 
@@ -111,20 +105,10 @@ final class StockMovementController extends AbstractController
                 $this->addFlash('success', 'Wydano towar.');
 
                 return $this->redirectToRoute('inventory_stock_index');
-            } catch (InvalidQuantity) {
-                $form->get('quantity')->addError(new FormError('Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'));
-            } catch (QuantityMustBeWhole) {
-                $form->get('quantity')->addError(new FormError('Ten produkt liczy się w całych sztukach.'));
-            } catch (InvalidMovement) {
-                $form->get('quantity')->addError(new FormError('Ilość musi być większa od zera.'));
-            } catch (InvalidExternalReference|MissingReferencePart) {
-                $form->get('referenceId')->addError(new FormError('Podaj system i numer dokumentu (bez spacji) albo zostaw oba pola puste.'));
-            } catch (ProductNotFound) {
-                $form->get('productId')->addError(new FormError('Ten produkt już nie istnieje.'));
-            } catch (WarehouseNotFound) {
-                $form->get('warehouseId')->addError(new FormError('Ten magazyn już nie istnieje.'));
-            } catch (InsufficientStock) {
-                $form->get('quantity')->addError(new FormError('Za mało towaru na stanie.'));
+            } catch (Exception $e) {
+                if (!$this->addMovementError($form, $e)) {
+                    throw $e;
+                }
             }
         }
 
@@ -156,25 +140,44 @@ final class StockMovementController extends AbstractController
                 $this->addFlash('success', 'Przesunięto towar.');
 
                 return $this->redirectToRoute('inventory_stock_index');
-            } catch (InvalidQuantity) {
-                $form->get('quantity')->addError(new FormError('Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'));
-            } catch (QuantityMustBeWhole) {
-                $form->get('quantity')->addError(new FormError('Ten produkt liczy się w całych sztukach.'));
-            } catch (InvalidMovement) {
-                // The form already rejects the same warehouse twice, so here it is a zero quantity.
-                $form->get('quantity')->addError(new FormError('Ilość musi być większa od zera.'));
-            } catch (InvalidExternalReference|MissingReferencePart) {
-                $form->get('referenceId')->addError(new FormError('Podaj system i numer dokumentu (bez spacji) albo zostaw oba pola puste.'));
-            } catch (ProductNotFound) {
-                $form->get('productId')->addError(new FormError('Ten produkt już nie istnieje.'));
-            } catch (WarehouseNotFound) {
-                $form->get('fromWarehouseId')->addError(new FormError('Jeden z magazynów już nie istnieje.'));
-            } catch (InsufficientStock) {
-                $form->get('quantity')->addError(new FormError('Za mało towaru na stanie.'));
+            } catch (Exception $e) {
+                if (!$this->addMovementError($form, $e, 'fromWarehouseId', 'Jeden z magazynów już nie istnieje.')) {
+                    throw $e;
+                }
             }
         }
 
         return $this->render('inventory/stock/transfer.html.twig', ['form' => $form]);
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     *
+     * @return bool false when the exception is not a movement error and has to be rethrown
+     */
+    private function addMovementError(
+        FormInterface $form,
+        Exception $e,
+        string $warehouseField = 'warehouseId',
+        string $warehouseMessage = 'Ten magazyn już nie istnieje.',
+    ): bool {
+        [$field, $message] = match (true) {
+            $e instanceof InvalidQuantity => ['quantity', 'Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'],
+            $e instanceof QuantityMustBeWhole => ['quantity', 'Ten produkt liczy się w całych sztukach.'],
+            $e instanceof InvalidMovement => ['quantity', 'Ilość musi być większa od zera.'],
+            $e instanceof InsufficientStock => ['quantity', 'Za mało towaru na stanie.'],
+            $e instanceof ProductNotFound => ['productId', 'Ten produkt już nie istnieje.'],
+            $e instanceof WarehouseNotFound => [$warehouseField, $warehouseMessage],
+            $e instanceof InvalidExternalReference, $e instanceof MissingReferencePart => ['referenceId', 'Podaj system i numer dokumentu (bez spacji) albo zostaw oba pola puste.'],
+            default => [null, null],
+        };
+
+        if (null === $field || !$form->has($field)) {
+            return false;
+        }
+        $form->get($field)->addError(new FormError($message));
+
+        return true;
     }
 
     /** @return array<string, string> label => product id */

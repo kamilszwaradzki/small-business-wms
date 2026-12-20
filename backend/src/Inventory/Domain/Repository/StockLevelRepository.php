@@ -20,4 +20,7 @@ interface StockLevelRepository
 
     /** @return list<StockLevel> */
     public function forProduct(ProductId $productId): array;
+
+    /** @return list<StockLevel> levels with a positive quantity */
+    public function inStock(): array;
 }

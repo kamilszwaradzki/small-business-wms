@@ -14,6 +14,13 @@ interface ProductRepository
 
     public function byId(ProductId $productId): ?Product;
 
+    /**
+     * @param list<ProductId> $productIds
+     *
+     * @return list<Product>
+     */
+    public function byIds(array $productIds): array;
+
     public function bySku(Sku $sku): ?Product;
 
     /** @return list<Product> */

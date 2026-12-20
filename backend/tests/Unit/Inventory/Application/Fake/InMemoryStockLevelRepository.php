@@ -41,6 +41,15 @@ final class InMemoryStockLevelRepository implements StockLevelRepository
         ));
     }
 
+    #[Override]
+    public function inStock(): array
+    {
+        return array_values(array_filter(
+            $this->levels,
+            static fn (StockLevel $level): bool => !$level->onHand()->isZero(),
+        ));
+    }
+
     /** @return list<WarehouseId> warehouses in the order their levels were locked */
     public function lockedWarehouses(): array
     {

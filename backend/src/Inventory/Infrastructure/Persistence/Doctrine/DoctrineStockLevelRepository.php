@@ -60,4 +60,16 @@ final readonly class DoctrineStockLevelRepository implements StockLevelRepositor
                 ->getRepository(StockLevel::class)
                 ->findBy(['productId' => $productId]));
     }
+
+    #[Override]
+    public function inStock(): array
+    {
+        /* @var list<StockLevel> */
+        return $this->entityManager->createQueryBuilder()
+            ->select('l')
+            ->from(StockLevel::class, 'l')
+            ->where('l.onHand.milli > 0')
+            ->getQuery()
+            ->getResult();
+    }
 }

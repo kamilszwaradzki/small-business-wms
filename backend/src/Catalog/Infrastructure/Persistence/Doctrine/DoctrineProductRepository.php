@@ -40,6 +40,20 @@ final readonly class DoctrineProductRepository implements ProductRepository
     }
 
     #[Override]
+    public function byIds(array $productIds): array
+    {
+        if ([] === $productIds) {
+            return [];
+        }
+
+        return array_values(
+            $this->entityManager
+                ->getRepository(Product::class)
+                ->findBy(['id' => $productIds]),
+        );
+    }
+
+    #[Override]
     public function bySku(Sku $sku): ?Product
     {
         return $this->entityManager

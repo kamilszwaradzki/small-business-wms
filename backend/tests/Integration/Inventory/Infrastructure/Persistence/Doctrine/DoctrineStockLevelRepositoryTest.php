@@ -92,6 +92,24 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
         self::assertSame($expected, $warehouses);
     }
 
+    public function testListsOnlyLevelsInStock(): void
+    {
+        $productId = ProductId::generate();
+        $withStock = $this->levels->lockOrCreate($productId, WarehouseId::generate());
+        $withStock->increase(Quantity::fromString('0.001'));
+        $this->levels->save($withStock);
+        $this->levels->lockOrCreate($productId, WarehouseId::generate());
+        $this->entityManager->clear();
+
+        $found = array_values(array_filter(
+            $this->levels->inStock(),
+            static fn ($level): bool => $level->productId()->equals($productId),
+        ));
+
+        self::assertCount(1, $found);
+        self::assertTrue($found[0]->warehouseId()->equals($withStock->warehouseId()));
+    }
+
     public function testDatabaseRejectsNegativeStock(): void
     {
         $productId = ProductId::generate();

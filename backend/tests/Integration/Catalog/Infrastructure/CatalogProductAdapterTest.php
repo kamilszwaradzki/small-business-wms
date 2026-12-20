@@ -36,6 +36,9 @@ final class CatalogProductAdapterTest extends KernelTestCase
         self::assertNotNull($found);
         self::assertTrue($found->id()->equals($product->id()));
         self::assertSame($wholeUnitsOnly, $found->wholeUnitsOnly());
+        self::assertSame($unit->value, $found->unit());
+        self::assertSame('SKU-'.strtoupper($unit->value), $found->sku());
+        self::assertSame('Product', $found->name());
     }
 
     /** @return iterable<string, array{Unit, bool}> */
@@ -45,6 +48,25 @@ final class CatalogProductAdapterTest extends KernelTestCase
         yield 'boxes' => [Unit::BOX, true];
         yield 'kilograms' => [Unit::KG, false];
         yield 'liters' => [Unit::LITER, false];
+    }
+
+    public function testFindsManyProductsKeyedById(): void
+    {
+        $first = new Product(ProductId::generate(), new Sku('MANY-1'), 'First', Unit::KG, null);
+        $second = new Product(ProductId::generate(), new Sku('MANY-2'), 'Second', Unit::PCS, null);
+        $this->products->save($first);
+        $this->products->save($second);
+
+        $found = $this->catalog->findMany([$first->id(), ProductId::generate(), $second->id()]);
+
+        self::assertCount(2, $found);
+        self::assertSame('MANY-1', $found[(string) $first->id()]->sku());
+        self::assertSame('MANY-2', $found[(string) $second->id()]->sku());
+    }
+
+    public function testFindsNothingForNoIds(): void
+    {
+        self::assertSame([], $this->catalog->findMany([]));
     }
 
     public function testReturnsNullForUnknownProduct(): void

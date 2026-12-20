@@ -215,7 +215,7 @@ final class TransferStockHandlerTest extends TestCase
         }
         if (null === $catalog) {
             $catalog = $this->createStub(ProductCatalog::class);
-            $catalog->method('find')->willReturn(new CatalogProduct($this->productId, $wholeUnitsOnly));
+            $catalog->method('find')->willReturn(new CatalogProduct($this->productId, $wholeUnitsOnly, 'SKU-1', 'Product', $wholeUnitsOnly ? 'pcs' : 'kg'));
         }
 
         return new TransferStockHandler(new MovementGuard($warehouses, $catalog), $this->levels, $this->movements, $this->clock);

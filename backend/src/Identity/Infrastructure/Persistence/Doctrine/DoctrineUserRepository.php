@@ -8,6 +8,7 @@ use App\Identity\Domain\Model\User;
 use App\Identity\Domain\Repository\UserRepository;
 use App\Shared\Domain\Model\Email;
 use Doctrine\ORM\EntityManagerInterface;
+use Override;
 
 final readonly class DoctrineUserRepository implements UserRepository
 {
@@ -16,9 +17,9 @@ final readonly class DoctrineUserRepository implements UserRepository
     ) {
     }
 
-    public function save(User $usr): void
+    public function save(User $user): void
     {
-        $this->entityManager->persist($usr);
+        $this->entityManager->persist($user);
         $this->entityManager->flush();
     }
 
@@ -29,5 +30,19 @@ final readonly class DoctrineUserRepository implements UserRepository
             ->findOneBy([
                 'email.email' => $email->value(),
             ]);
+    }
+
+    #[Override]
+    public function byIds(array $userIds): array
+    {
+        if ([] === $userIds) {
+            return [];
+        }
+
+        return array_values(
+            $this->entityManager
+                ->getRepository(User::class)
+                ->findBy(['id' => $userIds]),
+        );
     }
 }

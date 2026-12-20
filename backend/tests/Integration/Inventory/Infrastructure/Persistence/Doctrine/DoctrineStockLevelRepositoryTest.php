@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Inventory\Infrastructure\Persistence\Doctrine;
 
+use App\Inventory\Application\ProductNotFound;
+use App\Inventory\Application\WarehouseNotFound;
 use App\Inventory\Domain\Repository\StockLevelRepository;
 use App\Inventory\Infrastructure\Persistence\Doctrine\DoctrineStockLevelRepository;
 use App\Shared\Domain\Model\ProductId;
@@ -50,6 +52,21 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
         $this->expectException(TransactionRequiredException::class);
 
         $this->levels->lockOrCreate(ProductId::generate(), WarehouseId::generate());
+    }
+
+    /** The handler checks the warehouse first; this covers one deleted between that check and the insert. */
+    public function testReportsWarehouseThatNoLongerExists(): void
+    {
+        $this->expectException(WarehouseNotFound::class);
+
+        $this->levels->lockOrCreate($this->givenProduct(), WarehouseId::generate());
+    }
+
+    public function testReportsProductThatNoLongerExists(): void
+    {
+        $this->expectException(ProductNotFound::class);
+
+        $this->levels->lockOrCreate(ProductId::generate(), $this->givenWarehouse());
     }
 
     public function testCreatesEmptyLevelOnFirstUse(): void

@@ -23,6 +23,9 @@ use Doctrine\ORM\Tools\ToolEvents;
 #[AsDoctrineListener(event: ToolEvents::postGenerateSchema)]
 final class InventoryForeignKeys
 {
+    public const STOCK_LEVELS_PRODUCT = 'fk_inventory_stock_levels_product';
+    public const STOCK_LEVELS_WAREHOUSE = 'fk_inventory_stock_levels_warehouse';
+
     /** @var array<string, array<string, array{string, string}>> table => constraint name => [column, referenced table] */
     private const KEYS = [
         'inventory_stock_movements' => [
@@ -31,8 +34,8 @@ final class InventoryForeignKeys
             'fk_inventory_stock_movements_to' => ['to_warehouse_id', 'inventory_warehouses'],
         ],
         'inventory_stock_levels' => [
-            'fk_inventory_stock_levels_product' => ['product_id', 'catalog_products'],
-            'fk_inventory_stock_levels_warehouse' => ['warehouse_id', 'inventory_warehouses'],
+            self::STOCK_LEVELS_PRODUCT => ['product_id', 'catalog_products'],
+            self::STOCK_LEVELS_WAREHOUSE => ['warehouse_id', 'inventory_warehouses'],
         ],
     ];
 

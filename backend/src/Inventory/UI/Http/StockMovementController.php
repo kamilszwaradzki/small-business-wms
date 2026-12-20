@@ -8,6 +8,7 @@ use App\Inventory\Application\IssueStock;
 use App\Inventory\Application\ProductNotFound;
 use App\Inventory\Application\QuantityMustBeWhole;
 use App\Inventory\Application\ReceiveStock;
+use App\Inventory\Application\TransferStock;
 use App\Inventory\Application\WarehouseNotFound;
 use App\Inventory\Domain\Model\InsufficientStock;
 use App\Inventory\Domain\Model\InvalidMovement;
@@ -17,6 +18,8 @@ use App\Inventory\UI\Http\Form\IssueStockData;
 use App\Inventory\UI\Http\Form\IssueStockType;
 use App\Inventory\UI\Http\Form\ReceiveStockData;
 use App\Inventory\UI\Http\Form\ReceiveStockType;
+use App\Inventory\UI\Http\Form\TransferStockData;
+use App\Inventory\UI\Http\Form\TransferStockType;
 use App\Shared\Application\Catalog\ProductCatalog;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\CurrentUser;
@@ -126,6 +129,52 @@ final class StockMovementController extends AbstractController
         }
 
         return $this->render('inventory/stock/issue.html.twig', ['form' => $form]);
+    }
+
+    #[Route('/stock/transfer', name: 'inventory_stock_transfer', methods: ['GET', 'POST'])]
+    public function transfer(Request $request): Response
+    {
+        $data = new TransferStockData();
+        $form = $this->createForm(TransferStockType::class, $data, [
+            'products' => $this->productChoices(),
+            'warehouses' => $this->warehouseChoices(),
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->commandBus->dispatch(new TransferStock(
+                    StockMovementId::generate(),
+                    ProductId::fromString($data->productId ?? ''),
+                    WarehouseId::fromString($data->fromWarehouseId ?? ''),
+                    WarehouseId::fromString($data->toWarehouseId ?? ''),
+                    Quantity::fromString($data->quantity ?? ''),
+                    $this->reference($data->referenceSystem, $data->referenceId),
+                    $this->currentUser->id(),
+                ));
+
+                $this->addFlash('success', 'Przesunięto towar.');
+
+                return $this->redirectToRoute('inventory_stock_index');
+            } catch (InvalidQuantity) {
+                $form->get('quantity')->addError(new FormError('Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'));
+            } catch (QuantityMustBeWhole) {
+                $form->get('quantity')->addError(new FormError('Ten produkt liczy się w całych sztukach.'));
+            } catch (InvalidMovement) {
+                // The form already rejects the same warehouse twice, so here it is a zero quantity.
+                $form->get('quantity')->addError(new FormError('Ilość musi być większa od zera.'));
+            } catch (InvalidExternalReference|MissingReferencePart) {
+                $form->get('referenceId')->addError(new FormError('Podaj system i numer dokumentu (bez spacji) albo zostaw oba pola puste.'));
+            } catch (ProductNotFound) {
+                $form->get('productId')->addError(new FormError('Ten produkt już nie istnieje.'));
+            } catch (WarehouseNotFound) {
+                $form->get('fromWarehouseId')->addError(new FormError('Jeden z magazynów już nie istnieje.'));
+            } catch (InsufficientStock) {
+                $form->get('quantity')->addError(new FormError('Za mało towaru na stanie.'));
+            }
+        }
+
+        return $this->render('inventory/stock/transfer.html.twig', ['form' => $form]);
     }
 
     /** @return array<string, string> label => product id */

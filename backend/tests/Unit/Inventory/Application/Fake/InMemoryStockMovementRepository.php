@@ -22,7 +22,7 @@ final class InMemoryStockMovementRepository implements StockMovementRepository
     }
 
     #[Override]
-    public function forProduct(ProductId $productId): array
+    public function forProduct(ProductId $productId, ?int $limit = null, int $offset = 0): array
     {
         $found = array_values(array_filter(
             $this->movements,
@@ -30,7 +30,7 @@ final class InMemoryStockMovementRepository implements StockMovementRepository
         ));
         usort($found, static fn (StockMovement $a, StockMovement $b): int => [$b->occurredAt(), (string) $b->id()] <=> [$a->occurredAt(), (string) $a->id()]);
 
-        return $found;
+        return \array_slice($found, $offset, $limit);
     }
 
     #[Override]

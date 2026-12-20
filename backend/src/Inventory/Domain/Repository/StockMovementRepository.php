@@ -12,8 +12,15 @@ interface StockMovementRepository
 {
     public function add(StockMovement $movement): void;
 
-    /** @return list<StockMovement> newest first; movements within the same second by id, which grows with time */
-    public function forProduct(ProductId $productId): array;
+    /**
+     * Newest first; movements within the same second by id, which grows with time.
+     *
+     * @param ?positive-int    $limit  null returns every movement
+     * @param non-negative-int $offset
+     *
+     * @return list<StockMovement>
+     */
+    public function forProduct(ProductId $productId, ?int $limit = null, int $offset = 0): array;
 
     public function existsForWarehouse(WarehouseId $warehouseId): bool;
 }

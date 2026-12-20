@@ -26,12 +26,13 @@ final readonly class DoctrineStockMovementRepository implements StockMovementRep
     }
 
     #[Override]
-    public function forProduct(ProductId $productId): array
+    public function forProduct(ProductId $productId, ?int $limit = null, int $offset = 0): array
     {
         return array_values(
             $this->entityManager
                 ->getRepository(StockMovement::class)
-                ->findBy(['productId' => $productId], ['occurredAt' => 'DESC', 'id' => 'DESC']));
+                ->findBy(['productId' => $productId], ['occurredAt' => 'DESC', 'id' => 'DESC'], $limit, $offset),
+        );
     }
 
     #[Override]

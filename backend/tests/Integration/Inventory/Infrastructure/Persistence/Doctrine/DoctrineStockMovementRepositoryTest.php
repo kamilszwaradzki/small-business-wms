@@ -121,6 +121,45 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
         self::assertTrue($found[1]->id()->equals($first->id()));
     }
 
+    public function testPagesThroughMovementsWithoutOverlap(): void
+    {
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
+        for ($hour = 10; $hour < 15; ++$hour) {
+            $this->movements->add($this->issue($productId, $warehouseId, \sprintf('2026-12-20 %d:00:00', $hour)));
+        }
+        $this->movements->add($this->issue($this->givenProduct(), $warehouseId, '2026-12-20 12:30:00'));
+        $this->entityManager->clear();
+
+        $pages = [
+            $this->ids($this->movements->forProduct($productId, 2)),
+            $this->ids($this->movements->forProduct($productId, 2, 2)),
+            $this->ids($this->movements->forProduct($productId, 2, 4)),
+        ];
+
+        self::assertSame([2, 2, 1], array_map('count', $pages));
+        self::assertSame($this->ids($this->movements->forProduct($productId)), array_merge(...$pages));
+        self::assertSame([], $this->movements->forProduct($productId, 2, 6));
+    }
+
+    public function testPagesKeepMovementsFromTheSameSecond(): void
+    {
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
+        for ($i = 0; $i < 3; ++$i) {
+            $this->movements->add($this->issue($productId, $warehouseId, '2026-12-20 10:00:00'));
+        }
+        $this->entityManager->clear();
+
+        $paged = array_merge(
+            $this->ids($this->movements->forProduct($productId, 2)),
+            $this->ids($this->movements->forProduct($productId, 2, 2)),
+        );
+
+        self::assertSame($this->ids($this->movements->forProduct($productId)), $paged);
+        self::assertCount(3, array_unique($paged));
+    }
+
     public function testKnowsWhetherWarehouseHasMovements(): void
     {
         $source = $this->givenWarehouse();
@@ -160,6 +199,16 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
     private function issue(ProductId $productId, WarehouseId $warehouseId, string $at): StockMovement
     {
         return StockMovement::issue(StockMovementId::generate(), $productId, $warehouseId, Quantity::fromString('1'), null, UserId::generate(), new DateTimeImmutable($at));
+    }
+
+    /**
+     * @param list<StockMovement> $movements
+     *
+     * @return list<string>
+     */
+    private function ids(array $movements): array
+    {
+        return array_map(static fn (StockMovement $movement): string => (string) $movement->id(), $movements);
     }
 
     private function single(ProductId $productId): StockMovement

@@ -23,6 +23,7 @@
                     <th scope="col">SKU</th>
                     <th scope="col">Nazwa</th>
                     <th scope="col">Jednostka</th>
+                    <th scope="col"></th>
                     {% if is_granted('ROLE_ADMIN') %}<th scope="col"></th>{% endif %}
                 </tr>
             </thead>
@@ -32,6 +33,7 @@
                         <td>{{ product.sku.value }}</td>
                         <td>{{ product.name }}</td>
                         <td>{{ unitLabels[product.unit.value] }}</td>
+                        <td><a href="{{ path('inventory_stock_product', {id: product.id.value}) }}">Stan i historia</a></td>
                         {% if is_granted('ROLE_ADMIN') %}
                             <td><a href="{{ path('catalog_product_edit', {id: product.id.value}) }}">Edytuj</a></td>
                         {% endif %}

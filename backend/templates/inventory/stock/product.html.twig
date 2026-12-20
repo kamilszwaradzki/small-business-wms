@@ -1,0 +1,85 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ product.sku }} · {{ product.name }}{% endblock %}
+
+{% block body %}
+    <hgroup>
+        <h1>{{ product.sku }} · {{ product.name }}</h1>
+        <p><a href="{{ path('inventory_stock_index') }}">← Wszystkie stany</a></p>
+    </hgroup>
+
+    <section id="levels">
+        <h2>Stan</h2>
+        {% if levels is empty %}
+            <p>Ten produkt nie był jeszcze w żadnym magazynie.</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Magazyn</th>
+                        <th scope="col">Ilość</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for level in levels %}
+                        <tr>
+                            <td>{{ level.warehouse }}</td>
+                            <td>{{ level.quantity|replace({'.': ','}) }} {{ product.unit|trans({count: level.quantity + 0}, 'units') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+
+    <section id="history">
+        <h2>Historia ruchów</h2>
+        {% if movements is empty %}
+            <p>Brak ruchów.</p>
+        {% else %}
+            <figure>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Typ</th>
+                            <th scope="col">Ilość</th>
+                            <th scope="col">Skąd</th>
+                            <th scope="col">Dokąd</th>
+                            <th scope="col">Dokument</th>
+                            <th scope="col">Powód</th>
+                            <th scope="col">Kto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movement in movements %}
+                            <tr>
+                                <td>{{ movement.occurredAt|date('Y-m-d H:i') }}</td>
+                                <td>{{ movement.type }}</td>
+                                <td>{{ movement.quantity|replace({'.': ','}) }} {{ product.unit|trans({count: movement.quantity + 0}, 'units') }}</td>
+                                <td>{{ movement.from ?? '—' }}</td>
+                                <td>{{ movement.to ?? '—' }}</td>
+                                <td>{{ movement.document ?? '—' }}</td>
+                                <td>{{ movement.reason ?? '—' }}</td>
+                                <td>{{ movement.author }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </figure>
+        {% endif %}
+
+        {% if page > 1 or hasOlder %}
+            <nav aria-label="Strony historii">
+                <ul>
+                    {% if page > 1 %}
+                        <li><a href="{{ path('inventory_stock_product', {id: product.id, page: page - 1}) }}" rel="prev">← Nowsze</a></li>
+                    {% endif %}
+                    {% if hasOlder %}
+                        <li><a href="{{ path('inventory_stock_product', {id: product.id, page: page + 1}) }}" rel="next">Starsze →</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

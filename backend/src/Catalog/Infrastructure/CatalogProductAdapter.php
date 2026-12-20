@@ -38,6 +38,12 @@ final readonly class CatalogProductAdapter implements ProductCatalog
         return $found;
     }
 
+    #[Override]
+    public function all(): array
+    {
+        return array_map(self::toCatalogProduct(...), $this->products->search(null));
+    }
+
     private static function toCatalogProduct(Product $product): CatalogProduct
     {
         return new CatalogProduct(

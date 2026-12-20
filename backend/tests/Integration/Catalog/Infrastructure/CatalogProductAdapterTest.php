@@ -8,6 +8,7 @@ use App\Catalog\Domain\Model\Product;
 use App\Catalog\Domain\Model\Sku;
 use App\Catalog\Domain\Model\Unit;
 use App\Catalog\Domain\Repository\ProductRepository;
+use App\Shared\Application\Catalog\CatalogProduct;
 use App\Shared\Application\Catalog\ProductCatalog;
 use App\Shared\Domain\Model\ProductId;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -67,6 +68,16 @@ final class CatalogProductAdapterTest extends KernelTestCase
     public function testFindsNothingForNoIds(): void
     {
         self::assertSame([], $this->catalog->findMany([]));
+    }
+
+    public function testListsAllProductsSortedBySku(): void
+    {
+        $this->products->save(new Product(ProductId::generate(), new Sku('ZZZ-1'), 'Last', Unit::KG, null));
+        $this->products->save(new Product(ProductId::generate(), new Sku('AAA-1'), 'First', Unit::PCS, null));
+
+        $skus = array_map(static fn (CatalogProduct $p): string => $p->sku(), $this->catalog->all());
+
+        self::assertSame(['AAA-1', 'ZZZ-1'], $skus);
     }
 
     public function testReturnsNullForUnknownProduct(): void

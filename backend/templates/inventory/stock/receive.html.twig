@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Przyjęcie towaru{% endblock %}
+
+{% block body %}
+    <article>
+        <h1>Przyjęcie towaru</h1>
+        {{ form_start(form) }}
+            {{ form_row(form.productId) }}
+            {{ form_row(form.warehouseId) }}
+            {{ form_row(form.quantity) }}
+            <fieldset class="grid">
+                {{ form_row(form.referenceSystem) }}
+                {{ form_row(form.referenceId) }}
+            </fieldset>
+            {{ form_rest(form) }}
+            <button type="submit">Przyjmij</button>
+            <a href="{{ path('inventory_stock_index') }}" role="button" class="secondary outline">Anuluj</a>
+        {{ form_end(form) }}
+    </article>
+{% endblock %}

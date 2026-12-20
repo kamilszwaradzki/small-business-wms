@@ -6,6 +6,7 @@ namespace App\Identity\UI\Security;
 
 use App\Identity\Domain\Model\Role;
 use App\Identity\Domain\Model\User;
+use App\Shared\Domain\Model\UserId;
 use Deprecated;
 use Override;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -15,10 +16,16 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
 {
     /** @param non-empty-string $email */
     public function __construct(
+        private UserId $id,
         private string $email,
         private Role $role,
         private string $passwordHash,
     ) {
+    }
+
+    public function id(): UserId
+    {
+        return $this->id;
     }
 
     public function role(): Role
@@ -29,6 +36,7 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
     public static function fromUser(User $user): self
     {
         return new self(
+            $user->id(),
             $user->email()->value(),
             $user->role(),
             $user->passwordHash(),

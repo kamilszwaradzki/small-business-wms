@@ -7,6 +7,8 @@
         <h1>Stany</h1>
     </hgroup>
 
+    <p><a href="{{ path('inventory_stock_receive') }}" role="button">Przyjmij towar</a></p>
+
     {% if rows is empty %}
         <p>Brak towaru na stanie.</p>
     {% else %}

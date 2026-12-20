@@ -20,7 +20,8 @@ require dirname(__DIR__, 4).'/tests/bootstrap.php';
 
 [, $productId, $warehouseId, $startAt] = $argv;
 
-$kernel = new Kernel('test', false);
+// Debug mode makes the kernel rebuild a stale container, as PHPUnit's own kernel does.
+$kernel = new Kernel('test', true);
 $kernel->boot();
 // The test container exists only in the test environment and exposes private services;
 // PHPStan reads the dev container, so it cannot see either.

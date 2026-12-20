@@ -40,10 +40,17 @@ deptrac:
               value: '^Symfony\\Component\\Uid\\'
             - type: classLike
               value: '^Doctrine\\Common\\Collections\\'
+            - type: classLike
+              value: '^Psr\\Clock\\'
+    - name: Psr
+      collectors:
+        - type: classLike
+          value: '^Psr\\Clock\\'
   ruleset:
     Domain: ~
     Application:
       - Domain
+      - Psr
     Infrastructure:
       - Domain
       - Application

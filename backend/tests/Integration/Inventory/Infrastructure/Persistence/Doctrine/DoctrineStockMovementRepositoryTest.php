@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Inventory\Infrastructure\Persistence\Doctrine;
+
+use App\Inventory\Domain\Model\MovementType;
+use App\Inventory\Domain\Model\StockMovement;
+use App\Inventory\Domain\Model\StockMovementId;
+use App\Inventory\Domain\Repository\StockMovementRepository;
+use App\Inventory\Infrastructure\Persistence\Doctrine\DoctrineStockMovementRepository;
+use App\Shared\Domain\Model\ExternalReference;
+use App\Shared\Domain\Model\ProductId;
+use App\Shared\Domain\Model\Quantity;
+use App\Shared\Domain\Model\UserId;
+use App\Shared\Domain\Model\WarehouseId;
+use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+final class DoctrineStockMovementRepositoryTest extends KernelTestCase
+{
+    private StockMovementRepository $movements;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $this->movements = new DoctrineStockMovementRepository($this->entityManager);
+    }
+
+    public function testStoresReceiptWithReference(): void
+    {
+        $productId = ProductId::generate();
+        $warehouseId = WarehouseId::generate();
+        $userId = UserId::generate();
+        $receipt = StockMovement::receipt(StockMovementId::generate(), $productId, $warehouseId, Quantity::fromString('2.5'), new ExternalReference('tms', 'SHP:1'), $userId, new DateTimeImmutable('2026-12-20 10:00:00+01:00'));
+
+        $this->movements->add($receipt);
+        $this->entityManager->clear();
+
+        $found = $this->single($productId);
+        self::assertTrue($found->id()->equals($receipt->id()));
+        self::assertSame(MovementType::RECEIPT, $found->type());
+        self::assertSame('2.5', $found->quantity()->toString());
+        self::assertNull($found->from());
+        self::assertTrue($warehouseId->equals($found->to() ?? self::fail('No target warehouse.')));
+        self::assertSame('tms', $found->reference()?->system());
+        self::assertSame('SHP:1', $found->reference()->id());
+        self::assertNull($found->reason());
+        self::assertTrue($found->createdBy()->equals($userId));
+        self::assertSame($receipt->occurredAt()->getTimestamp(), $found->occurredAt()->getTimestamp());
+    }
+
+    public function testStoresIssueWithoutReference(): void
+    {
+        $productId = ProductId::generate();
+        $warehouseId = WarehouseId::generate();
+        $this->movements->add($this->issue($productId, $warehouseId, '2026-12-20 10:00:00'));
+        $this->entityManager->clear();
+
+        $found = $this->single($productId);
+        self::assertSame(MovementType::ISSUE, $found->type());
+        self::assertTrue($warehouseId->equals($found->from() ?? self::fail('No source warehouse.')));
+        self::assertNull($found->to());
+        self::assertNull($found->reference());
+    }
+
+    public function testStoresAdjustmentReason(): void
+    {
+        $productId = ProductId::generate();
+        $this->movements->add(StockMovement::adjustDown(StockMovementId::generate(), $productId, WarehouseId::generate(), Quantity::fromString('1'), 'broken box', UserId::generate(), new DateTimeImmutable()));
+        $this->entityManager->clear();
+
+        $found = $this->single($productId);
+        self::assertSame(MovementType::ADJUSTMENT, $found->type());
+        self::assertSame('broken box', $found->reason());
+    }
+
+    public function testListsProductMovementsNewestFirst(): void
+    {
+        $productId = ProductId::generate();
+        $warehouseId = WarehouseId::generate();
+        $older = $this->issue($productId, $warehouseId, '2026-12-20 09:00:00');
+        $newer = $this->issue($productId, $warehouseId, '2026-12-20 11:00:00');
+        $this->movements->add($older);
+        $this->movements->add($newer);
+        $this->movements->add($this->issue(ProductId::generate(), $warehouseId, '2026-12-20 10:00:00'));
+        $this->entityManager->clear();
+
+        $found = $this->movements->forProduct($productId);
+
+        self::assertCount(2, $found);
+        self::assertTrue($found[0]->id()->equals($newer->id()));
+        self::assertTrue($found[1]->id()->equals($older->id()));
+    }
+
+    public function testKnowsWhetherWarehouseHasMovements(): void
+    {
+        $source = WarehouseId::generate();
+        $target = WarehouseId::generate();
+        $this->movements->add(StockMovement::transfer(StockMovementId::generate(), ProductId::generate(), $source, $target, Quantity::fromString('1'), null, UserId::generate(), new DateTimeImmutable()));
+        $this->entityManager->clear();
+
+        self::assertTrue($this->movements->existsForWarehouse($source));
+        self::assertTrue($this->movements->existsForWarehouse($target));
+        self::assertFalse($this->movements->existsForWarehouse(WarehouseId::generate()));
+    }
+
+    private function issue(ProductId $productId, WarehouseId $warehouseId, string $at): StockMovement
+    {
+        return StockMovement::issue(StockMovementId::generate(), $productId, $warehouseId, Quantity::fromString('1'), null, UserId::generate(), new DateTimeImmutable($at));
+    }
+
+    private function single(ProductId $productId): StockMovement
+    {
+        $found = $this->movements->forProduct($productId);
+        self::assertCount(1, $found);
+
+        return $found[0];
+    }
+}

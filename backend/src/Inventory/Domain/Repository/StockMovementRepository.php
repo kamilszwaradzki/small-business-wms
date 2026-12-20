@@ -12,7 +12,7 @@ interface StockMovementRepository
 {
     public function add(StockMovement $movement): void;
 
-    /** @return list<StockMovement> newest first */
+    /** @return list<StockMovement> newest first; movements within the same second by id, which grows with time */
     public function forProduct(ProductId $productId): array;
 
     public function existsForWarehouse(WarehouseId $warehouseId): bool;

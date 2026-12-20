@@ -28,7 +28,7 @@ final class InMemoryStockMovementRepository implements StockMovementRepository
             $this->movements,
             static fn (StockMovement $movement): bool => $movement->productId()->equals($productId),
         ));
-        usort($found, static fn (StockMovement $a, StockMovement $b): int => $b->occurredAt() <=> $a->occurredAt());
+        usort($found, static fn (StockMovement $a, StockMovement $b): int => [$b->occurredAt(), (string) $b->id()] <=> [$a->occurredAt(), (string) $a->id()]);
 
         return $found;
     }

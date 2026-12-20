@@ -96,6 +96,23 @@ final class DoctrineStockMovementRepositoryTest extends KernelTestCase
         self::assertTrue($found[1]->id()->equals($older->id()));
     }
 
+    public function testBreaksTiesWithinTheSameSecondByMovementId(): void
+    {
+        $productId = ProductId::generate();
+        $warehouseId = WarehouseId::generate();
+        $first = $this->issue($productId, $warehouseId, '2026-12-20 10:00:00');
+        $second = $this->issue($productId, $warehouseId, '2026-12-20 10:00:00');
+        // Stored oldest first, so the database's natural order alone would put $first on top.
+        $this->movements->add($first);
+        $this->movements->add($second);
+        $this->entityManager->clear();
+
+        $found = $this->movements->forProduct($productId);
+
+        self::assertTrue($found[0]->id()->equals($second->id()));
+        self::assertTrue($found[1]->id()->equals($first->id()));
+    }
+
     public function testKnowsWhetherWarehouseHasMovements(): void
     {
         $source = WarehouseId::generate();

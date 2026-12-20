@@ -8,6 +8,8 @@ use App\Catalog\Application\CreateProduct;
 use App\Catalog\Domain\Model\Sku;
 use App\Catalog\Domain\Model\Unit;
 use App\Identity\Domain\Model\Role;
+use App\Identity\Domain\Model\User;
+use App\Identity\Domain\Repository\UserRepository;
 use App\Inventory\Application\AdjustStock;
 use App\Inventory\Application\CreateWarehouse;
 use App\Inventory\Application\IssueStock;
@@ -16,11 +18,13 @@ use App\Inventory\Application\TransferStock;
 use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Model\WarehouseCode;
 use App\Shared\Application\CommandBus;
+use App\Shared\Domain\Model\Email;
 use App\Shared\Domain\Model\ProductId;
 use App\Shared\Domain\Model\Quantity;
 use App\Shared\Domain\Model\UserId;
 use App\Shared\Domain\Model\WarehouseId;
 use App\Tests\Functional\LogsInUsers;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -73,6 +77,25 @@ final class StockProductTest extends WebTestCase
             'Wydanie 1 kg WH-POZ — — — nieznany',
             'Przyjęcie 5 kg — WH-POZ PZ/1/2026 — warehouse@example.com',
         ], $history);
+    }
+
+    /** created_by has no foreign key, so deleting a user keeps the movement and drops the name (ADR 0003). */
+    public function testShowsDeletedAuthorAsUnknown(): void
+    {
+        $leaverId = UserId::generate();
+        self::getContainer()->get(UserRepository::class)->save(new User($leaverId, new Email('leaver@example.com'), 'unused-hash', Role::WAREHOUSE));
+        $this->bus()->dispatch(new ReceiveStock(StockMovementId::generate(), $this->shrimps, $this->poznan, Quantity::fromString('1'), null, $leaverId));
+        $this->logIn($this->client, Role::WAREHOUSE);
+
+        $this->client->request('GET', $this->url());
+        self::assertSelectorTextContains('#history tbody', 'leaver@example.com');
+
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM identity_users WHERE id = :id', ['id' => (string) $leaverId]);
+        $crawler = $this->client->request('GET', $this->url());
+
+        self::assertCount(1, $crawler->filter('#history tbody tr'));
+        self::assertSelectorTextNotContains('#history tbody', 'leaver@example.com');
+        self::assertStringEndsWith('nieznany', $this->rows($crawler, '#history')[0]);
     }
 
     public function testShowsProductWithoutMovements(): void

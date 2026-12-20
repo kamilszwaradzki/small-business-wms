@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Inventory\Application;
 
+use App\Inventory\Application\MovementGuard;
 use App\Inventory\Application\ProductNotFound;
 use App\Inventory\Application\QuantityMustBeWhole;
 use App\Inventory\Application\ReceiveStock;
@@ -138,7 +139,7 @@ final class ReceiveStockHandlerTest extends TestCase
             $catalog->method('find')->willReturn(new CatalogProduct($this->productId, $wholeUnitsOnly));
         }
 
-        return new ReceiveStockHandler($warehouses, $catalog, $this->levels, $this->movements, $this->clock);
+        return new ReceiveStockHandler(new MovementGuard($warehouses, $catalog), $this->levels, $this->movements, $this->clock);
     }
 
     private function command(string $quantity, ?ExternalReference $reference = null): ReceiveStock

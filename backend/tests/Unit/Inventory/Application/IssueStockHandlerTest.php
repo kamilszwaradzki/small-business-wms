@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Inventory\Application;
 
 use App\Inventory\Application\IssueStock;
 use App\Inventory\Application\IssueStockHandler;
+use App\Inventory\Application\MovementGuard;
 use App\Inventory\Application\ProductNotFound;
 use App\Inventory\Application\QuantityMustBeWhole;
 use App\Inventory\Application\WarehouseNotFound;
@@ -159,7 +160,7 @@ final class IssueStockHandlerTest extends TestCase
             $catalog->method('find')->willReturn(new CatalogProduct($this->productId, $wholeUnitsOnly));
         }
 
-        return new IssueStockHandler($warehouses, $catalog, $this->levels, $this->movements, $this->clock);
+        return new IssueStockHandler(new MovementGuard($warehouses, $catalog), $this->levels, $this->movements, $this->clock);
     }
 
     private function command(string $quantity, ?ExternalReference $reference = null): IssueStock

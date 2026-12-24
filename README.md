@@ -31,12 +31,13 @@ Roles: `warehouse` (default) and `admin`. Login is limited to 5 failed attempts 
 
 ## Concurrency tests
 
-Two integration tests run real worker processes against PostgreSQL at the same moment, each with its own connection:
+Three integration tests run real worker processes against PostgreSQL at the same moment, each with its own connection:
 
 - 8 workers issue the last unit of a product: exactly one succeeds and the stock ends at zero.
 - 4 workers move stock A→B while 4 move it B→A: all succeed, nothing deadlocks and the total stays the same.
+- 8 workers each reserve 2 of 10 units: exactly 5 succeed and the reserved stock ends at 10.
 
-Both were checked to fail when the safeguard is removed. Without the row lock, 2, 6 and 8 of the 8 issues went through in three runs, each overwriting the others' update. With both levels always locked source first, PostgreSQL reported a deadlock in every run.
+All three were checked to fail when the safeguard is removed. Without the row lock, 2, 6 and 8 of the 8 issues went through in three runs, each overwriting the others' update. With both levels always locked source first, PostgreSQL reported a deadlock in every run. Without the row lock, the reservation test failed in both runs.
 
 ## Decisions
 

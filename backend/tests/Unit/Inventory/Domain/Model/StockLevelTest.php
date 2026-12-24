@@ -9,6 +9,7 @@ use App\Inventory\Domain\Model\StockLevel;
 use App\Shared\Domain\Model\ProductId;
 use App\Shared\Domain\Model\Quantity;
 use App\Shared\Domain\Model\WarehouseId;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 
 final class StockLevelTest extends TestCase
@@ -23,6 +24,8 @@ final class StockLevelTest extends TestCase
         self::assertTrue($level->productId()->equals($productId));
         self::assertTrue($level->warehouseId()->equals($warehouseId));
         self::assertTrue($level->onHand()->isZero());
+        self::assertTrue($level->reserved()->isZero());
+        self::assertTrue($level->available()->isZero());
     }
 
     public function testIncreasesAndDecreases(): void
@@ -54,7 +57,7 @@ final class StockLevelTest extends TestCase
             $level->decrease(Quantity::fromString('1.001'));
             self::fail('Expected InsufficientStock.');
         } catch (InsufficientStock $e) {
-            self::assertSame('Cannot take 1.001, only 1 on hand.', $e->getMessage());
+            self::assertSame('Cannot take 1.001, only 1 available.', $e->getMessage());
         }
 
         self::assertSame('1', $level->onHand()->toString());
@@ -65,6 +68,91 @@ final class StockLevelTest extends TestCase
         $this->expectException(InsufficientStock::class);
 
         $this->level()->decrease(Quantity::fromString('0.001'));
+    }
+
+    public function testReservingLowersAvailableButNotOnHand(): void
+    {
+        $level = $this->levelWith('5');
+
+        $level->reserve(Quantity::fromString('3'));
+
+        self::assertSame('5', $level->onHand()->toString());
+        self::assertSame('3', $level->reserved()->toString());
+        self::assertSame('2', $level->available()->toString());
+    }
+
+    public function testCanReserveEverythingAvailable(): void
+    {
+        $level = $this->levelWith('5');
+        $level->reserve(Quantity::fromString('3'));
+
+        $level->reserve(Quantity::fromString('2'));
+
+        self::assertTrue($level->available()->isZero());
+    }
+
+    public function testRejectsReservingMoreThanAvailable(): void
+    {
+        $level = $this->levelWith('5');
+        $level->reserve(Quantity::fromString('3'));
+
+        try {
+            $level->reserve(Quantity::fromString('2.001'));
+            self::fail('Expected InsufficientStock.');
+        } catch (InsufficientStock $e) {
+            self::assertSame('Cannot reserve 2.001, only 2 available.', $e->getMessage());
+        }
+
+        self::assertSame('3', $level->reserved()->toString());
+    }
+
+    public function testTakingCannotReachReservedStock(): void
+    {
+        $level = $this->levelWith('5');
+        $level->reserve(Quantity::fromString('3'));
+
+        try {
+            $level->decrease(Quantity::fromString('3'));
+            self::fail('Expected InsufficientStock.');
+        } catch (InsufficientStock $e) {
+            self::assertSame('Cannot take 3, only 2 available.', $e->getMessage());
+        }
+
+        $level->decrease(Quantity::fromString('2'));
+
+        self::assertSame('3', $level->onHand()->toString());
+        self::assertSame('3', $level->reserved()->toString());
+        self::assertTrue($level->available()->isZero());
+    }
+
+    public function testReleasingAReservationMakesStockAvailableAgain(): void
+    {
+        $level = $this->levelWith('5');
+        $level->reserve(Quantity::fromString('3'));
+
+        $level->releaseReservation(Quantity::fromString('3'));
+
+        self::assertTrue($level->reserved()->isZero());
+        self::assertSame('5', $level->available()->toString());
+    }
+
+    public function testRejectsReleasingMoreThanReserved(): void
+    {
+        $level = $this->levelWith('5');
+        $level->reserve(Quantity::fromString('1'));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIs('Cannot release 2, only 1 reserved.');
+
+        $level->releaseReservation(Quantity::fromString('2'));
+    }
+
+    private function levelWith(string $onHand): StockLevel
+    {
+        $level = $this->level();
+        $level->increase(Quantity::fromString($onHand));
+
+        return $level;
     }
 
     private function level(): StockLevel

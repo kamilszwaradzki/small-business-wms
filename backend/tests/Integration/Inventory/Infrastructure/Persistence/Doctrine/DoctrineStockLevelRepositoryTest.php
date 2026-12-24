@@ -96,6 +96,38 @@ final class DoctrineStockLevelRepositoryTest extends KernelTestCase
         self::assertCount(1, $this->levels->forProduct($productId));
     }
 
+    public function testKeepsReservedQuantity(): void
+    {
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
+        $level = $this->levels->lockOrCreate($productId, $warehouseId);
+        $level->increase(Quantity::fromString('5'));
+        $level->reserve(Quantity::fromString('1.5'));
+        $this->levels->save($level);
+        $this->entityManager->clear();
+
+        $again = $this->levels->lockOrCreate($productId, $warehouseId);
+
+        self::assertSame('1.5', $again->reserved()->toString());
+        self::assertSame('3.5', $again->available()->toString());
+    }
+
+    public function testDatabaseRejectsReservingMoreThanOnHand(): void
+    {
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
+        $level = $this->levels->lockOrCreate($productId, $warehouseId);
+        $level->increase(Quantity::fromString('1'));
+        $this->levels->save($level);
+
+        $this->expectException(DriverException::class);
+
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE inventory_stock_levels SET reserved_milli = 1001 WHERE product_id = :product AND warehouse_id = :warehouse',
+            ['product' => (string) $productId, 'warehouse' => (string) $warehouseId],
+        );
+    }
+
     public function testListsLevelsOfProductInEveryWarehouse(): void
     {
         $productId = $this->givenProduct();

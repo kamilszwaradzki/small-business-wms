@@ -89,11 +89,32 @@ final class IssueStockHandlerTest extends TestCase
             $this->handler(wholeUnitsOnly: false)($this->command('1.5'));
             self::fail('Expected InsufficientStock.');
         } catch (InsufficientStock $e) {
-            self::assertSame('Cannot take 1.5, only 1 on hand.', $e->getMessage());
+            self::assertSame('Cannot take 1.5, only 1 available.', $e->getMessage());
         }
 
         self::assertSame('1', $this->onHand());
         self::assertSame([], $this->movements->all());
+    }
+
+    public function testLeavesReservedStockAlone(): void
+    {
+        $this->stockOnHand('5');
+        $level = $this->levels->lockOrCreate($this->productId, $this->warehouseId);
+        $level->reserve(Quantity::fromString('3'));
+        $this->levels->save($level);
+
+        try {
+            $this->handler(wholeUnitsOnly: true)($this->command('3'));
+            self::fail('Expected InsufficientStock.');
+        } catch (InsufficientStock $e) {
+            self::assertSame('Cannot take 3, only 2 available.', $e->getMessage());
+        }
+        self::assertSame([], $this->movements->all());
+
+        $this->handler(wholeUnitsOnly: true)($this->command('2'));
+
+        self::assertSame('3', $this->onHand());
+        self::assertCount(1, $this->movements->all());
     }
 
     public function testRejectsIssuingProductNeverReceived(): void

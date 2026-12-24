@@ -10,5 +10,6 @@
         <id name="productId" type="product_id"/>
         <id name="warehouseId" type="warehouse_id"/>
         <embedded name="onHand" class="App\Shared\Domain\Model\Quantity"/>
+        <embedded name="reserved" class="App\Shared\Domain\Model\Quantity"/>
     </entity>
 </doctrine-mapping>

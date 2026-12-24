@@ -34,8 +34,8 @@ final readonly class DoctrineStockLevelRepository implements StockLevelRepositor
 
         try {
             $this->entityManager->getConnection()->executeStatement(
-                'INSERT INTO inventory_stock_levels (product_id, warehouse_id, on_hand_milli)
-                VALUES (:product, :warehouse, 0)
+                'INSERT INTO inventory_stock_levels (product_id, warehouse_id, on_hand_milli, reserved_milli)
+                VALUES (:product, :warehouse, 0, 0)
                 ON CONFLICT (product_id, warehouse_id) DO NOTHING',
                 [
                     'product' => $productId->value()->toRfc4122(),

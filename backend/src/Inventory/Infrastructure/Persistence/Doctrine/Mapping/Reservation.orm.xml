@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Inventory\Domain\Model\Reservation" table="inventory_reservations">
+        <indexes>
+            <index name="idx_inventory_reservations_product_status" columns="product_id,status"/>
+            <index name="idx_inventory_reservations_warehouse" columns="warehouse_id"/>
+        </indexes>
+        <id name="id" type="reservation_id"/>
+        <field name="productId" type="product_id"/>
+        <field name="warehouseId" type="warehouse_id"/>
+        <embedded name="quantity" class="App\Shared\Domain\Model\Quantity"/>
+        <field name="reference" type="external_reference" length="85"/>
+        <field name="status" type="string" length="10" enum-type="App\Inventory\Domain\Model\ReservationStatus"/>
+        <field name="createdAt" type="datetimetz_immutable"/>
+        <field name="createdBy" type="user_id"/>
+        <field name="closedAt" type="datetimetz_immutable" nullable="true"/>
+    </entity>
+</doctrine-mapping>

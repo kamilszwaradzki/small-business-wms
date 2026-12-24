@@ -6,6 +6,7 @@ doctrine:
             warehouse_id: App\Shared\Infrastructure\Persistence\Doctrine\Type\WarehouseIdType
             product_id: App\Shared\Infrastructure\Persistence\Doctrine\Type\ProductIdType
             stock_movement_id: App\Inventory\Infrastructure\Persistence\Doctrine\Type\StockMovementIdType
+            reservation_id: App\Inventory\Infrastructure\Persistence\Doctrine\Type\ReservationIdType
             external_reference: App\Shared\Infrastructure\Persistence\Doctrine\Type\ExternalReferenceType
 
         # IMPORTANT: You MUST configure your server version,

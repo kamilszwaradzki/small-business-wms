@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Inventory\Infrastructure\Persistence\Doctrine;
+
+use App\Inventory\Domain\Model\Reservation;
+use App\Inventory\Domain\Model\ReservationId;
+use App\Inventory\Domain\Model\ReservationStatus;
+use App\Inventory\Domain\Repository\ReservationRepository;
+use App\Shared\Domain\Model\ProductId;
+use Doctrine\ORM\EntityManagerInterface;
+use Override;
+
+final readonly class DoctrineReservationRepository implements ReservationRepository
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+    ) {
+    }
+
+    #[Override]
+    public function add(Reservation $reservation): void
+    {
+        $this->entityManager->persist($reservation);
+        $this->entityManager->flush();
+    }
+
+    #[Override]
+    public function save(Reservation $reservation): void
+    {
+        $this->entityManager->persist($reservation);
+        $this->entityManager->flush();
+    }
+
+    #[Override]
+    public function byId(ReservationId $id): ?Reservation
+    {
+        return $this->entityManager->find(Reservation::class, $id);
+    }
+
+    #[Override]
+    public function activeForProduct(ProductId $productId): array
+    {
+        return array_values(
+            $this->entityManager
+                ->getRepository(Reservation::class)
+                ->findBy(['productId' => $productId, 'status' => ReservationStatus::ACTIVE], ['createdAt' => 'ASC', 'id' => 'ASC']),
+        );
+    }
+}

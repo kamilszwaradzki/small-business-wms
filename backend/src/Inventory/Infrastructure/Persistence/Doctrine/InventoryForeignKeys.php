@@ -37,6 +37,10 @@ final class InventoryForeignKeys
             self::STOCK_LEVELS_PRODUCT => ['product_id', 'catalog_products'],
             self::STOCK_LEVELS_WAREHOUSE => ['warehouse_id', 'inventory_warehouses'],
         ],
+        'inventory_reservations' => [
+            'fk_inventory_reservations_product' => ['product_id', 'catalog_products'],
+            'fk_inventory_reservations_warehouse' => ['warehouse_id', 'inventory_warehouses'],
+        ],
     ];
 
     public function postGenerateSchema(GenerateSchemaEventArgs $args): void

@@ -34,6 +34,12 @@ final class InMemoryReservationRepository implements ReservationRepository
     }
 
     #[Override]
+    public function lock(ReservationId $id): ?Reservation
+    {
+        return $this->byId($id);
+    }
+
+    #[Override]
     public function activeForProduct(ProductId $productId): array
     {
         $found = array_values(array_filter(

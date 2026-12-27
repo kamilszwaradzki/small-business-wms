@@ -18,6 +18,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\TransactionRequiredException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineReservationRepositoryTest extends KernelTestCase
@@ -97,6 +98,29 @@ final class DoctrineReservationRepositoryTest extends KernelTestCase
         $found = $this->reservations->activeForProduct($productId);
 
         self::assertSame([(string) $older->id(), (string) $newer->id()], array_map(static fn (Reservation $r): string => (string) $r->id(), $found));
+    }
+
+    public function testLocksReservationInsideTransaction(): void
+    {
+        $reservation = $this->reserve($this->givenProduct(), $this->givenWarehouse(), '2026-12-24 10:00:00');
+        $this->reservations->add($reservation);
+        $this->entityManager->clear();
+
+        $this->entityManager->beginTransaction();
+        try {
+            $locked = $this->reservations->lock($reservation->id()) ?? self::fail('Reservation not found.');
+            self::assertTrue($locked->id()->equals($reservation->id()));
+            self::assertNull($this->reservations->lock(ReservationId::generate()));
+        } finally {
+            $this->entityManager->rollback();
+        }
+    }
+
+    public function testLockRequiresOpenTransaction(): void
+    {
+        $this->expectException(TransactionRequiredException::class);
+
+        $this->reservations->lock(ReservationId::generate());
     }
 
     public function testDatabaseRejectsReservationOfUnknownProduct(): void

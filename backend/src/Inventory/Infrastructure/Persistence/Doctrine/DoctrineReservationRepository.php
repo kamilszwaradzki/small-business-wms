@@ -9,7 +9,9 @@ use App\Inventory\Domain\Model\ReservationId;
 use App\Inventory\Domain\Model\ReservationStatus;
 use App\Inventory\Domain\Repository\ReservationRepository;
 use App\Shared\Domain\Model\ProductId;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\TransactionRequiredException;
 use Override;
 
 final readonly class DoctrineReservationRepository implements ReservationRepository
@@ -37,6 +39,16 @@ final readonly class DoctrineReservationRepository implements ReservationReposit
     public function byId(ReservationId $id): ?Reservation
     {
         return $this->entityManager->find(Reservation::class, $id);
+    }
+
+    #[Override]
+    public function lock(ReservationId $id): ?Reservation
+    {
+        if (!$this->entityManager->getConnection()->isTransactionActive()) {
+            throw TransactionRequiredException::transactionRequired();
+        }
+
+        return $this->entityManager->find(Reservation::class, $id, LockMode::PESSIMISTIC_WRITE);
     }
 
     #[Override]

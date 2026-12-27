@@ -16,6 +16,12 @@ interface ReservationRepository
 
     public function byId(ReservationId $id): ?Reservation;
 
+    /**
+     * Returns the reservation locked for update until the transaction ends,
+     * so that only one request can release or fulfil it.
+     */
+    public function lock(ReservationId $id): ?Reservation;
+
     /** @return list<Reservation> active reservations, oldest first */
     public function activeForProduct(ProductId $productId): array;
 }

@@ -25,6 +25,24 @@ I built it after working on warehouse systems for seafood wholesalers at a previ
 
 Scope and domain rules are in [docs/plan-mvp.md](docs/plan-mvp.md).
 
+## Screenshots
+
+Stock per warehouse, with what is reserved for orders and what is still available:
+
+![Stock levels](docs/screenshots/stock.png)
+
+A product's stock in every warehouse and its movement history, including a stocktake that wrote off weight lost after thawing:
+
+![Product page](docs/screenshots/product.png)
+
+Active reservations, each fulfilled with an issue or released:
+
+![Reservations](docs/screenshots/reservations.png)
+
+An issue refused because the rest of the stock is reserved:
+
+![Refused issue](docs/screenshots/issue-error.png)
+
 ## Stack
 
 PHP 8.4, Symfony 7.4, Doctrine ORM (XML mapping), PostgreSQL 17, Twig.

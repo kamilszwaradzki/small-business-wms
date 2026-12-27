@@ -12,14 +12,13 @@ I built it after working on warehouse systems for seafood wholesalers at a previ
 - Products: list and search for everyone; create and edit for admins. A product is measured in kilograms or litres, or counted in pieces or boxes; counted ones accept whole numbers only.
 - Receipts, issues and transfers between warehouses through forms, with an optional document number.
 - Adjustments with a required reason, and stocktakes that set stock to the counted quantity; both admin only.
-- Stock levels per product and warehouse, and a product page with its stock everywhere and its movement history, 50 movements per page, each with its author.
-- Reservations for an order: reserving, releasing and fulfilling with an issue, with reserved stock kept out of reach of other issues. These work in the application layer and tests; the screens are still to come.
+- Stock levels per product and warehouse, on hand, reserved and available, and a product page with its stock everywhere and its movement history, 50 movements per page, each with its author.
+- Reservations for an order: a list of active ones, reserving through a form, releasing, and fulfilling with an issue. Reserved stock is kept out of reach of other issues, and a refused issue says how much is available and how much is reserved.
 - Stock found missing by a count or an adjustment releases the youngest reservations that no longer fit ([ADR 0004](docs/adr/0004-stock-found-missing-releases-reservations.md)).
 - Row locks in a fixed order, checked by tests with parallel worker processes (below).
 
 ## Planned
 
-- Screens for reservations, and reserved and available stock in the stock tables.
 - Publishing domain events through an outbox to the TMS.
 - Goods in transit from supplier purchase orders.
 - Product photos and QR labels.

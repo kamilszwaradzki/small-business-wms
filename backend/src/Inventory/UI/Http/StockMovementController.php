@@ -10,11 +10,14 @@ use App\Inventory\Application\IssueStock;
 use App\Inventory\Application\ProductNotFound;
 use App\Inventory\Application\QuantityMustBeWhole;
 use App\Inventory\Application\ReceiveStock;
+use App\Inventory\Application\ReserveStock;
 use App\Inventory\Application\StockAlreadyMatches;
 use App\Inventory\Application\TransferStock;
 use App\Inventory\Application\WarehouseNotFound;
 use App\Inventory\Domain\Model\InsufficientStock;
 use App\Inventory\Domain\Model\InvalidMovement;
+use App\Inventory\Domain\Model\InvalidReservation;
+use App\Inventory\Domain\Model\ReservationId;
 use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Repository\WarehouseRepository;
 use App\Inventory\UI\Http\Form\AdjustStockData;
@@ -25,6 +28,8 @@ use App\Inventory\UI\Http\Form\IssueStockData;
 use App\Inventory\UI\Http\Form\IssueStockType;
 use App\Inventory\UI\Http\Form\ReceiveStockData;
 use App\Inventory\UI\Http\Form\ReceiveStockType;
+use App\Inventory\UI\Http\Form\ReserveStockData;
+use App\Inventory\UI\Http\Form\ReserveStockType;
 use App\Inventory\UI\Http\Form\TransferStockData;
 use App\Inventory\UI\Http\Form\TransferStockType;
 use App\Shared\Application\Catalog\ProductCatalog;
@@ -162,6 +167,40 @@ final class StockMovementController extends AbstractController
         return $this->render('inventory/stock/transfer.html.twig', ['form' => $form]);
     }
 
+    #[Route('/reservations/new', name: 'inventory_reservation_new', methods: ['GET', 'POST'])]
+    public function reserve(Request $request): Response
+    {
+        $data = new ReserveStockData();
+        $form = $this->createForm(ReserveStockType::class, $data, [
+            'products' => $this->productChoices(),
+            'warehouses' => $this->warehouseChoices(),
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->commandBus->dispatch(new ReserveStock(
+                    ReservationId::generate(),
+                    ProductId::fromString($data->productId ?? ''),
+                    WarehouseId::fromString($data->warehouseId ?? ''),
+                    Quantity::fromString($data->quantity ?? ''),
+                    new ExternalReference(self::MANUAL_SYSTEM, $data->document ?? ''),
+                    $this->currentUser->id(),
+                ));
+
+                $this->addFlash('success', 'Zarezerwowano towar.');
+
+                return $this->redirectToRoute('inventory_reservation_index');
+            } catch (Exception $e) {
+                if (!$this->addMovementError($form, $e)) {
+                    throw $e;
+                }
+            }
+        }
+
+        return $this->render('inventory/reservation/new.html.twig', ['form' => $form]);
+    }
+
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/stock/adjust', name: 'inventory_stock_adjust', methods: ['GET', 'POST'])]
     public function adjust(Request $request): Response
@@ -254,7 +293,7 @@ final class StockMovementController extends AbstractController
         [$field, $message] = match (true) {
             $e instanceof InvalidQuantity => [$quantityField, 'Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'],
             $e instanceof QuantityMustBeWhole => [$quantityField, 'Ten produkt liczy się w całych sztukach.'],
-            $e instanceof InvalidMovement => [$quantityField, 'Ilość musi być większa od zera.'],
+            $e instanceof InvalidMovement, $e instanceof InvalidReservation => [$quantityField, 'Ilość musi być większa od zera.'],
             $e instanceof InsufficientStock => [$quantityField, $this->insufficientStockMessage($e, $form)],
             $e instanceof ProductNotFound => ['productId', 'Ten produkt już nie istnieje.'],
             $e instanceof WarehouseNotFound => [$warehouseField, $warehouseMessage],

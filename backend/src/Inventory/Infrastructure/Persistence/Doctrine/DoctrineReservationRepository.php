@@ -59,6 +59,16 @@ final readonly class DoctrineReservationRepository implements ReservationReposit
     }
 
     #[Override]
+    public function active(): array
+    {
+        return array_values(
+            $this->entityManager
+                ->getRepository(Reservation::class)
+                ->findBy(['status' => ReservationStatus::ACTIVE], ['createdAt' => 'ASC', 'id' => 'ASC']),
+        );
+    }
+
+    #[Override]
     public function activeForProduct(ProductId $productId): array
     {
         return array_values(

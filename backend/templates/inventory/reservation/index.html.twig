@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+{% from 'inventory/_quantity.html.twig' import quantity %}
+
+{% block title %}Rezerwacje{% endblock %}
+
+{% block body %}
+    <hgroup>
+        <h1>Rezerwacje</h1>
+    </hgroup>
+
+    <p><a href="{{ path('inventory_reservation_new') }}" role="button">Zarezerwuj towar</a></p>
+
+    {% if rows is empty %}
+        <p>Brak aktywnych rezerwacji.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Zamówienie</th>
+                    <th scope="col">Produkt</th>
+                    <th scope="col">Magazyn</th>
+                    <th scope="col">Ilość</th>
+                    <th scope="col">Od</th>
+                    <th scope="col">Kto</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td>{{ row.order }}</td>
+                        <td><a href="{{ path('inventory_stock_product', {id: row.productId}) }}">{{ row.sku }} · {{ row.name }}</a></td>
+                        <td>{{ row.warehouse }}</td>
+                        <td>{{ quantity(row.quantity, row.unit) }}</td>
+                        <td>{{ row.createdAt|date('Y-m-d H:i') }}</td>
+                        <td>{{ row.author }}</td>
+                        <td>
+                            <form method="post" action="{{ path('inventory_reservation_fulfil', {id: row.id}) }}" class="inline" onsubmit="return confirm('Wydać towar z zamówienia {{ row.order|e('js') }}?')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('fulfil-reservation-' ~ row.id) }}">
+                                <button type="submit">Wydaj</button>
+                            </form>
+                            <form method="post" action="{{ path('inventory_reservation_release', {id: row.id}) }}" class="inline" onsubmit="return confirm('Zwolnić rezerwację {{ row.order|e('js') }}?')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('release-reservation-' ~ row.id) }}">
+                                <button type="submit" class="secondary outline">Zwolnij</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

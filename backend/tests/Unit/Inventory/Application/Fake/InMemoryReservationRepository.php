@@ -41,15 +41,24 @@ final class InMemoryReservationRepository implements ReservationRepository
     }
 
     #[Override]
-    public function activeForProduct(ProductId $productId): array
+    public function active(): array
     {
         $found = array_values(array_filter(
             $this->reservations,
-            static fn (Reservation $reservation): bool => $reservation->isActive() && $reservation->productId()->equals($productId),
+            static fn (Reservation $reservation): bool => $reservation->isActive(),
         ));
         usort($found, static fn (Reservation $a, Reservation $b): int => [$a->createdAt(), (string) $a->id()] <=> [$b->createdAt(), (string) $b->id()]);
 
         return $found;
+    }
+
+    #[Override]
+    public function activeForProduct(ProductId $productId): array
+    {
+        return array_values(array_filter(
+            $this->active(),
+            static fn (Reservation $reservation): bool => $reservation->productId()->equals($productId),
+        ));
     }
 
     #[Override]

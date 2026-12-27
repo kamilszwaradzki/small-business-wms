@@ -82,6 +82,23 @@ final class DoctrineReservationRepositoryTest extends KernelTestCase
         self::assertSame($closedAt->getTimestamp(), $found->closedAt()?->getTimestamp());
     }
 
+    public function testListsAllActiveReservationsOldestFirst(): void
+    {
+        $warehouseId = $this->givenWarehouse();
+        $newer = $this->reserve($this->givenProduct(), $warehouseId, '2026-12-24 11:00:00');
+        $older = $this->reserve($this->givenProduct(), $this->givenWarehouse(), '2026-12-24 09:00:00');
+        $released = $this->reserve($this->givenProduct(), $warehouseId, '2026-12-24 08:00:00');
+        $released->release(new DateTimeImmutable('2026-12-24 08:30:00'));
+        foreach ([$newer, $older, $released] as $reservation) {
+            $this->reservations->add($reservation);
+        }
+        $this->entityManager->clear();
+
+        $found = $this->reservations->active();
+
+        self::assertSame([(string) $older->id(), (string) $newer->id()], array_map(static fn (Reservation $r): string => (string) $r->id(), $found));
+    }
+
     public function testListsActiveReservationsOfProductOldestFirst(): void
     {
         $productId = $this->givenProduct();

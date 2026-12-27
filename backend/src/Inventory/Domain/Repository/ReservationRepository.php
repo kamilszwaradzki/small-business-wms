@@ -23,6 +23,9 @@ interface ReservationRepository
      */
     public function lock(ReservationId $id): ?Reservation;
 
+    /** @return list<Reservation> all active reservations, oldest first */
+    public function active(): array;
+
     /** @return list<Reservation> active reservations, oldest first */
     public function activeForProduct(ProductId $productId): array;
 

@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% from 'inventory/_quantity.html.twig' import quantity %}
 
 {% block title %}Stany{% endblock %}
 
@@ -26,7 +27,9 @@
                     <th scope="col">SKU</th>
                     <th scope="col">Nazwa</th>
                     <th scope="col">Magazyn</th>
-                    <th scope="col">Ilość</th>
+                    <th scope="col">Na stanie</th>
+                    <th scope="col">Zarezerwowane</th>
+                    <th scope="col">Dostępne</th>
                 </tr>
             </thead>
             <tbody>
@@ -35,7 +38,9 @@
                         <td>{{ row.sku }}</td>
                         <td><a href="{{ path('inventory_stock_product', {id: row.productId}) }}">{{ row.name }}</a></td>
                         <td>{{ row.warehouse }}</td>
-                        <td>{{ row.quantity|replace({'.': ','}) }} {{ row.unit|trans({count: row.quantity + 0}, 'units') }}</td>
+                        <td>{{ quantity(row.onHand, row.unit) }}</td>
+                        <td>{{ quantity(row.reserved, row.unit) }}</td>
+                        <td>{{ quantity(row.available, row.unit) }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

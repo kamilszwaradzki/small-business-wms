@@ -14,11 +14,14 @@ use App\Inventory\Application\AdjustStock;
 use App\Inventory\Application\CreateWarehouse;
 use App\Inventory\Application\IssueStock;
 use App\Inventory\Application\ReceiveStock;
+use App\Inventory\Application\ReserveStock;
 use App\Inventory\Application\TransferStock;
+use App\Inventory\Domain\Model\ReservationId;
 use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Model\WarehouseCode;
 use App\Shared\Application\CommandBus;
 use App\Shared\Domain\Model\Email;
+use App\Shared\Domain\Model\ExternalReference;
 use App\Shared\Domain\Model\ProductId;
 use App\Shared\Domain\Model\Quantity;
 use App\Shared\Domain\Model\UserId;
@@ -62,12 +65,13 @@ final class StockProductTest extends WebTestCase
         $this->bus()->dispatch(new IssueStock(StockMovementId::generate(), $this->shrimps, $this->poznan, Quantity::fromString('1'), null, $unknownUser));
         $this->bus()->dispatch(new TransferStock(StockMovementId::generate(), $this->shrimps, $this->poznan, $this->gdansk, Quantity::fromString('2'), null, $unknownUser));
         $this->bus()->dispatch(new AdjustStock(StockMovementId::generate(), $this->shrimps, $this->poznan, Quantity::fromString('0.5'), false, 'damaged box', $unknownUser));
+        $this->bus()->dispatch(new ReserveStock(ReservationId::generate(), $this->shrimps, $this->poznan, Quantity::fromString('1'), new ExternalReference('tms', 'ORD-1'), $unknownUser));
 
         $crawler = $this->client->request('GET', $this->url());
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'SHR-1 · Shrimps');
-        self::assertSame(['WH-GDA 2 kg', 'WH-POZ 1,5 kg'], $this->rows($crawler, '#levels'));
+        self::assertSame(['WH-GDA 2 kg 0 kg 2 kg', 'WH-POZ 1,5 kg 1 kg 0,5 kg'], $this->rows($crawler, '#levels'));
 
         // Columns after the date: type, quantity, from, to, document, reason, who.
         $history = array_map(static fn (string $row): string => preg_replace('/^\S+ \S+ /', '', $row) ?? '', $this->rows($crawler, '#history'));

@@ -55,8 +55,8 @@ final class StockTest extends WebTestCase
         self::assertSelectorExists('nav a[href="/stock"][aria-current="page"]');
         $rows = $crawler->filter('tbody tr')->each(static fn ($row): string => preg_replace('/\s+/', ' ', trim($row->text())) ?? '');
         self::assertSame([
-            'BOX-1 Boxes WH-POZ 40 kartonów',
-            'SHR-1 Shrimps WH-POZ 2,5 kg',
+            'BOX-1 Boxes WH-POZ 40 kartonów 0 kartonów 40 kartonów',
+            'SHR-1 Shrimps WH-POZ 2,5 kg 0 kg 2,5 kg',
         ], $rows);
     }
 

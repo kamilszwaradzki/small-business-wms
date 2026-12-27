@@ -59,7 +59,9 @@ final class StockController extends AbstractController
         foreach ($this->levels->forProduct($productId) as $level) {
             $levels[] = [
                 'warehouse' => $warehouseCodes[(string) $level->warehouseId()] ?? '?',
-                'quantity' => $level->onHand()->toString(),
+                'onHand' => $level->onHand()->toString(),
+                'reserved' => $level->reserved()->toString(),
+                'available' => $level->available()->toString(),
             ];
         }
         usort($levels, static fn (array $a, array $b): int => $a['warehouse'] <=> $b['warehouse']);
@@ -123,7 +125,7 @@ final class StockController extends AbstractController
         return $codes;
     }
 
-    /** @return list<array{productId: string, sku: string, name: string, warehouse: string, quantity: string, unit: string}> */
+    /** @return list<array{productId: string, sku: string, name: string, warehouse: string, onHand: string, reserved: string, available: string, unit: string}> */
     private function rows(): array
     {
         $levels = $this->levels->inStock();
@@ -148,7 +150,9 @@ final class StockController extends AbstractController
                 'sku' => $product->sku(),
                 'name' => $product->name(),
                 'warehouse' => $warehouse,
-                'quantity' => $level->onHand()->toString(),
+                'onHand' => $level->onHand()->toString(),
+                'reserved' => $level->reserved()->toString(),
+                'available' => $level->available()->toString(),
                 'unit' => $product->unit(),
             ];
         }

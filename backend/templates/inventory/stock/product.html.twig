@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% from 'inventory/_quantity.html.twig' import quantity %}
 
 {% block title %}{{ product.sku }} · {{ product.name }}{% endblock %}
 
@@ -17,14 +18,18 @@
                 <thead>
                     <tr>
                         <th scope="col">Magazyn</th>
-                        <th scope="col">Ilość</th>
+                        <th scope="col">Na stanie</th>
+                        <th scope="col">Zarezerwowane</th>
+                        <th scope="col">Dostępne</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for level in levels %}
                         <tr>
                             <td>{{ level.warehouse }}</td>
-                            <td>{{ level.quantity|replace({'.': ','}) }} {{ product.unit|trans({count: level.quantity + 0}, 'units') }}</td>
+                            <td>{{ quantity(level.onHand, product.unit) }}</td>
+                            <td>{{ quantity(level.reserved, product.unit) }}</td>
+                            <td>{{ quantity(level.available, product.unit) }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -56,7 +61,7 @@
                             <tr>
                                 <td>{{ movement.occurredAt|date('Y-m-d H:i') }}</td>
                                 <td>{{ movement.type }}</td>
-                                <td>{{ movement.quantity|replace({'.': ','}) }} {{ product.unit|trans({count: movement.quantity + 0}, 'units') }}</td>
+                                <td>{{ quantity(movement.quantity, product.unit) }}</td>
                                 <td>{{ movement.from ?? '—' }}</td>
                                 <td>{{ movement.to ?? '—' }}</td>
                                 <td>{{ movement.document ?? '—' }}</td>

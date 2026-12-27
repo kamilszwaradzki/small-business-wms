@@ -71,7 +71,7 @@ final class StockLevel
     public function writeOff(Quantity $quantity): void
     {
         if ($quantity->isGreaterThan($this->onHand)) {
-            throw new InsufficientStock(\sprintf('Cannot write off %s, only %s on hand.', $quantity->toString(), $this->onHand->toString()));
+            throw new InsufficientStock(\sprintf('Cannot write off %s, only %s on hand.', $quantity->toString(), $this->onHand->toString()), $this->onHand, Quantity::zero());
         }
         $this->onHand = $this->onHand->subtract($quantity);
     }
@@ -113,7 +113,7 @@ final class StockLevel
     {
         $available = $this->available();
         if ($quantity->isGreaterThan($available)) {
-            throw new InsufficientStock(\sprintf('Cannot %s %s, only %s available.', $action, $quantity->toString(), $available->toString()));
+            throw new InsufficientStock(\sprintf('Cannot %s %s, only %s available.', $action, $quantity->toString(), $available->toString()), $available, $this->reserved);
         }
     }
 }

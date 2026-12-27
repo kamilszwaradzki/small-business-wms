@@ -88,7 +88,7 @@ final class StockAdjustTest extends WebTestCase
         $this->submit('down', '5', 'damaged');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('form[name="adjust_stock"]', 'Za mało towaru na stanie.');
+        self::assertSelectorTextContains('form[name="adjust_stock"]', 'Za mało towaru: na stanie jest tylko 3 kg.');
         $this->assertOnlyTheReceipt();
     }
 

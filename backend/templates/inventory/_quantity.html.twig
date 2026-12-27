@@ -1,0 +1,3 @@
+{% macro quantity(value, unit) -%}
+    {{ value|replace({'.': ','}) }} {{ unit|trans({count: value + 0}, 'units') }}
+{%- endmacro %}

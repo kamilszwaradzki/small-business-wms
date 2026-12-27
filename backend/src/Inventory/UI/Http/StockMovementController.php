@@ -44,6 +44,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class StockMovementController extends AbstractController
 {
@@ -54,6 +55,7 @@ final class StockMovementController extends AbstractController
         private readonly WarehouseRepository $warehouses,
         private readonly CommandBus $commandBus,
         private readonly CurrentUser $currentUser,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -253,7 +255,7 @@ final class StockMovementController extends AbstractController
             $e instanceof InvalidQuantity => [$quantityField, 'Podaj ilość, np. 2 albo 2,5 (najwyżej 3 miejsca po przecinku).'],
             $e instanceof QuantityMustBeWhole => [$quantityField, 'Ten produkt liczy się w całych sztukach.'],
             $e instanceof InvalidMovement => [$quantityField, 'Ilość musi być większa od zera.'],
-            $e instanceof InsufficientStock => [$quantityField, 'Za mało towaru na stanie.'],
+            $e instanceof InsufficientStock => [$quantityField, $this->insufficientStockMessage($e, $form)],
             $e instanceof ProductNotFound => ['productId', 'Ten produkt już nie istnieje.'],
             $e instanceof WarehouseNotFound => [$warehouseField, $warehouseMessage],
             $e instanceof InvalidExternalReference => ['document', 'Numer dokumentu: bez spacji i polskich liter, najwyżej 64 znaki.'],
@@ -266,6 +268,20 @@ final class StockMovementController extends AbstractController
         $form->get($field)->addError(new FormError($message));
 
         return true;
+    }
+
+    /** @param FormInterface<mixed> $form */
+    private function insufficientStockMessage(InsufficientStock $e, FormInterface $form): string
+    {
+        $productId = $form->has('productId') ? $form->get('productId')->getData() : null;
+        $product = \is_string($productId) ? $this->catalog->find(ProductId::fromString($productId)) : null;
+        $format = fn (Quantity $quantity): string => null === $product
+            ? str_replace('.', ',', $quantity->toString())
+            : str_replace('.', ',', $quantity->toString()).' '.$this->translator->trans($product->unit(), ['count' => (float) $quantity->toString()], 'units');
+
+        return $e->reserved->isZero()
+            ? \sprintf('Za mało towaru: na stanie jest tylko %s.', $format($e->available))
+            : \sprintf('Za mało towaru: dostępne tylko %s, zarezerwowane: %s.', $format($e->available), $format($e->reserved));
     }
 
     /** @return array<string, string> label => product id */

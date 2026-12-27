@@ -10,11 +10,14 @@ use App\Catalog\Domain\Model\Unit;
 use App\Identity\Domain\Model\Role;
 use App\Inventory\Application\CreateWarehouse;
 use App\Inventory\Application\ReceiveStock;
+use App\Inventory\Application\ReserveStock;
 use App\Inventory\Domain\Model\MovementType;
+use App\Inventory\Domain\Model\ReservationId;
 use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Model\WarehouseCode;
 use App\Inventory\Domain\Repository\StockMovementRepository;
 use App\Shared\Application\CommandBus;
+use App\Shared\Domain\Model\ExternalReference;
 use App\Shared\Domain\Model\ProductId;
 use App\Shared\Domain\Model\Quantity;
 use App\Shared\Domain\Model\UserId;
@@ -74,8 +77,19 @@ final class StockIssueTest extends WebTestCase
         $this->submit($this->shrimps, '3,5');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('form[name="issue_stock"]', 'Za mało towaru na stanie.');
+        self::assertSelectorTextContains('form[name="issue_stock"]', 'Za mało towaru: na stanie jest tylko 3 kg.');
         self::assertCount(1, self::getContainer()->get(StockMovementRepository::class)->forProduct($this->shrimps));
+    }
+
+    public function testExplainsThatTheRestIsReserved(): void
+    {
+        $this->bus()->dispatch(new ReserveStock(ReservationId::generate(), $this->shrimps, $this->warehouseId, Quantity::fromString('2'), new ExternalReference('tms', 'ORD-1'), UserId::generate()));
+        $this->logIn($this->client, Role::WAREHOUSE);
+
+        $this->submit($this->shrimps, '2');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form[name="issue_stock"]', 'Za mało towaru: dostępne tylko 1 kg, zarezerwowane: 2 kg.');
     }
 
     public function testRejectsFractionOfBoxes(): void

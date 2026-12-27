@@ -59,7 +59,7 @@ final class StockTransferTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.flash-success', 'Przesunięto towar.');
         $rows = $crawler->filter('tbody tr')->each(static fn ($row): string => preg_replace('/\s+/', ' ', trim($row->text())) ?? '');
-        self::assertSame(['SHR-1 Shrimps WH-GDA 1 kg', 'SHR-1 Shrimps WH-POZ 2 kg'], $rows);
+        self::assertSame(['SHR-1 Shrimps WH-GDA 1 kg 0 kg 1 kg', 'SHR-1 Shrimps WH-POZ 2 kg 0 kg 2 kg'], $rows);
 
         $movements = self::getContainer()->get(StockMovementRepository::class)->forProduct($this->shrimps);
         self::assertCount(2, $movements);
@@ -85,7 +85,7 @@ final class StockTransferTest extends WebTestCase
         $this->submit($this->poznan, $this->gdansk, '3,5');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('form[name="transfer_stock"]', 'Za mało towaru na stanie.');
+        self::assertSelectorTextContains('form[name="transfer_stock"]', 'Za mało towaru: na stanie jest tylko 3 kg.');
         $this->assertOnlyTheReceipt();
     }
 

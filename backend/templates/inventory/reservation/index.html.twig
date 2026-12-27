@@ -28,13 +28,13 @@
             <tbody>
                 {% for row in rows %}
                     <tr>
-                        <td>{{ row.order }}</td>
+                        <td class="nowrap">{{ row.order }}</td>
                         <td><a href="{{ path('inventory_stock_product', {id: row.productId}) }}">{{ row.sku }} · {{ row.name }}</a></td>
-                        <td>{{ row.warehouse }}</td>
-                        <td>{{ quantity(row.quantity, row.unit) }}</td>
-                        <td>{{ row.createdAt|date('Y-m-d H:i') }}</td>
+                        <td class="nowrap">{{ row.warehouse }}</td>
+                        <td class="nowrap">{{ quantity(row.quantity, row.unit) }}</td>
+                        <td class="nowrap">{{ row.createdAt|date('Y-m-d H:i') }}</td>
                         <td>{{ row.author }}</td>
-                        <td>
+                        <td class="nowrap">
                             <form method="post" action="{{ path('inventory_reservation_fulfil', {id: row.id}) }}" class="inline" onsubmit="return confirm('Wydać towar z zamówienia {{ row.order|e('js') }}?')">
                                 <input type="hidden" name="_token" value="{{ csrf_token('fulfil-reservation-' ~ row.id) }}">
                                 <button type="submit">Wydaj</button>

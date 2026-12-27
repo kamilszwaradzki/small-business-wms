@@ -59,12 +59,12 @@
                     <tbody>
                         {% for movement in movements %}
                             <tr>
-                                <td>{{ movement.occurredAt|date('Y-m-d H:i') }}</td>
+                                <td class="nowrap">{{ movement.occurredAt|date('Y-m-d H:i') }}</td>
                                 <td>{{ movement.type }}</td>
-                                <td>{{ quantity(movement.quantity, product.unit) }}</td>
-                                <td>{{ movement.from ?? '—' }}</td>
-                                <td>{{ movement.to ?? '—' }}</td>
-                                <td>{{ movement.document ?? '—' }}</td>
+                                <td class="nowrap">{{ quantity(movement.quantity, product.unit) }}</td>
+                                <td class="nowrap">{{ movement.from ?? '—' }}</td>
+                                <td class="nowrap">{{ movement.to ?? '—' }}</td>
+                                <td class="nowrap">{{ movement.document ?? '—' }}</td>
                                 <td>{{ movement.reason ?? '—' }}</td>
                                 <td>{{ movement.author }}</td>
                             </tr>

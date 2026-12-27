@@ -59,3 +59,12 @@ form.inline button {
     margin: 0;
     padding: 0.25rem 0.75rem;
 }
+
+form.inline:first-child {
+    margin-left: 0;
+}
+
+/* Dates, quantities and codes read badly when split over two lines. */
+td.nowrap {
+    white-space: nowrap;
+}

@@ -71,10 +71,24 @@ final class StockLevel
 
     public function releaseReservation(Quantity $quantity): void
     {
-        if ($quantity->isGreaterThan($this->reserved)) {
-            throw new LogicException(\sprintf('Cannot release %s, only %s reserved.', $quantity->toString(), $this->reserved->toString()));
-        }
+        $this->assertReserved($quantity, 'release');
         $this->reserved = $this->reserved->subtract($quantity);
+    }
+
+    /** Ships reserved stock: it leaves the warehouse and stops being reserved in one step. */
+    public function fulfilReservation(Quantity $quantity): void
+    {
+        $this->assertReserved($quantity, 'fulfil');
+        $this->reserved = $this->reserved->subtract($quantity);
+        $this->onHand = $this->onHand->subtract($quantity);
+    }
+
+    /** Reservations track their own quantity, so a shortfall here is a bug, not a user error. */
+    private function assertReserved(Quantity $quantity, string $action): void
+    {
+        if ($quantity->isGreaterThan($this->reserved)) {
+            throw new LogicException(\sprintf('Cannot %s %s, only %s reserved.', $action, $quantity->toString(), $this->reserved->toString()));
+        }
     }
 
     private function assertAvailable(Quantity $quantity, string $action): void

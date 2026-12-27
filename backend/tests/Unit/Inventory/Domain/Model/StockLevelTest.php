@@ -147,6 +147,34 @@ final class StockLevelTest extends TestCase
         $level->releaseReservation(Quantity::fromString('2'));
     }
 
+    public function testFulfillingAReservationTakesItFromStock(): void
+    {
+        $level = $this->levelWith('5');
+        $level->reserve(Quantity::fromString('3'));
+
+        $level->fulfilReservation(Quantity::fromString('2'));
+
+        self::assertSame('3', $level->onHand()->toString());
+        self::assertSame('1', $level->reserved()->toString());
+        self::assertSame('2', $level->available()->toString());
+    }
+
+    public function testRejectsFulfillingMoreThanReserved(): void
+    {
+        $level = $this->levelWith('5');
+        $level->reserve(Quantity::fromString('1'));
+
+        try {
+            $level->fulfilReservation(Quantity::fromString('2'));
+            self::fail('Expected LogicException.');
+        } catch (LogicException $e) {
+            self::assertSame('Cannot fulfil 2, only 1 reserved.', $e->getMessage());
+        }
+
+        self::assertSame('5', $level->onHand()->toString());
+        self::assertSame('1', $level->reserved()->toString());
+    }
+
     private function levelWith(string $onHand): StockLevel
     {
         $level = $this->level();

@@ -19,14 +19,13 @@ final readonly class ReleaseReservationHandler
 
     public function __invoke(ReleaseReservation $command): void
     {
-        // Always the reservation first, then the level: no other handler locks them the other way round.
-        $reservation = $this->reservations->lock($command->id());
-        if (null === $reservation) {
-            throw new ReservationNotFound(\sprintf('Reservation %s was not found.', $command->id()));
-        }
-        $reservation->release($this->clock->now());
+        $reservation = $this->reservations->byId($command->id())
+            ?? throw new ReservationNotFound(\sprintf('Reservation %s was not found.', $command->id()));
 
+        // The level first, then the reservation: the order every handler locks them in.
         $level = $this->levels->lockOrCreate($reservation->productId(), $reservation->warehouseId());
+        $this->reservations->lock($command->id());
+        $reservation->release($this->clock->now());
         $level->releaseReservation($reservation->quantity());
 
         $this->reservations->save($reservation);

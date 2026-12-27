@@ -47,3 +47,4 @@ All four were checked to fail when the safeguard is removed. Without the row loc
 - [ADR 0001: stock is calculated from movements](docs/adr/0001-stock-from-movements.md)
 - [ADR 0002: integration with the TMS through a contract](docs/adr/0002-integration-with-tms.md)
 - [ADR 0003: foreign keys across module tables](docs/adr/0003-foreign-keys-across-modules.md)
+- [ADR 0004: stock found missing releases reservations](docs/adr/0004-stock-found-missing-releases-reservations.md)

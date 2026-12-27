@@ -9,6 +9,7 @@ use App\Inventory\Domain\Model\ReservationId;
 use App\Inventory\Domain\Model\ReservationStatus;
 use App\Inventory\Domain\Repository\ReservationRepository;
 use App\Shared\Domain\Model\ProductId;
+use App\Shared\Domain\Model\WarehouseId;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\TransactionRequiredException;
@@ -48,7 +49,13 @@ final readonly class DoctrineReservationRepository implements ReservationReposit
             throw TransactionRequiredException::transactionRequired();
         }
 
-        return $this->entityManager->find(Reservation::class, $id, LockMode::PESSIMISTIC_WRITE);
+        $reservation = $this->entityManager->find(Reservation::class, $id);
+        if (null !== $reservation) {
+            // find() would return an already loaded entity as it was; refresh reads the stored row under the lock.
+            $this->entityManager->refresh($reservation, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $reservation;
     }
 
     #[Override]
@@ -58,6 +65,16 @@ final readonly class DoctrineReservationRepository implements ReservationReposit
             $this->entityManager
                 ->getRepository(Reservation::class)
                 ->findBy(['productId' => $productId, 'status' => ReservationStatus::ACTIVE], ['createdAt' => 'ASC', 'id' => 'ASC']),
+        );
+    }
+
+    #[Override]
+    public function activeIn(ProductId $productId, WarehouseId $warehouseId): array
+    {
+        return array_values(
+            $this->entityManager
+                ->getRepository(Reservation::class)
+                ->findBy(['productId' => $productId, 'warehouseId' => $warehouseId, 'status' => ReservationStatus::ACTIVE], ['createdAt' => 'ASC', 'id' => 'ASC']),
         );
     }
 }

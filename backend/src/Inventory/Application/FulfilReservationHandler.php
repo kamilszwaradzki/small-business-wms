@@ -22,15 +22,14 @@ final readonly class FulfilReservationHandler
 
     public function __invoke(FulfilReservation $command): void
     {
-        // Same lock order as ReleaseReservationHandler: the reservation, then the level.
-        $reservation = $this->reservations->lock($command->id());
-        if (null === $reservation) {
-            throw new ReservationNotFound(\sprintf('Reservation %s was not found.', $command->id()));
-        }
+        $reservation = $this->reservations->byId($command->id())
+            ?? throw new ReservationNotFound(\sprintf('Reservation %s was not found.', $command->id()));
+
+        // The level first, then the reservation: the order every handler locks them in.
+        $level = $this->levels->lockOrCreate($reservation->productId(), $reservation->warehouseId());
+        $this->reservations->lock($command->id());
         $now = $this->clock->now();
         $reservation->fulfil($now);
-
-        $level = $this->levels->lockOrCreate($reservation->productId(), $reservation->warehouseId());
         $level->fulfilReservation($reservation->quantity());
 
         $movement = StockMovement::issue(

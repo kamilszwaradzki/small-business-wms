@@ -116,6 +116,40 @@ final class DoctrineReservationRepositoryTest extends KernelTestCase
         }
     }
 
+    public function testLockReadsTheStoredRowOverALoadedOne(): void
+    {
+        $reservation = $this->reserve($this->givenProduct(), $this->givenWarehouse(), '2026-12-24 10:00:00');
+        $this->reservations->add($reservation);
+        // Another request closed it after this one had loaded it.
+        $this->entityManager->getConnection()->executeStatement("UPDATE inventory_reservations SET status = 'released', closed_at = NOW() WHERE id = :id", ['id' => (string) $reservation->id()]);
+
+        $this->entityManager->beginTransaction();
+        try {
+            $locked = $this->reservations->lock($reservation->id()) ?? self::fail('Reservation not found.');
+            self::assertSame(ReservationStatus::RELEASED, $locked->status());
+        } finally {
+            $this->entityManager->rollback();
+        }
+    }
+
+    public function testListsActiveReservationsInOneWarehouse(): void
+    {
+        $productId = $this->givenProduct();
+        $warehouseId = $this->givenWarehouse();
+        $newer = $this->reserve($productId, $warehouseId, '2026-12-24 11:00:00');
+        $older = $this->reserve($productId, $warehouseId, '2026-12-24 09:00:00');
+        $released = $this->reserve($productId, $warehouseId, '2026-12-24 08:00:00');
+        $released->release(new DateTimeImmutable('2026-12-24 08:30:00'));
+        foreach ([$newer, $older, $released, $this->reserve($productId, $this->givenWarehouse(), '2026-12-24 10:00:00')] as $reservation) {
+            $this->reservations->add($reservation);
+        }
+        $this->entityManager->clear();
+
+        $found = $this->reservations->activeIn($productId, $warehouseId);
+
+        self::assertSame([(string) $older->id(), (string) $newer->id()], array_map(static fn (Reservation $r): string => (string) $r->id(), $found));
+    }
+
     public function testLockRequiresOpenTransaction(): void
     {
         $this->expectException(TransactionRequiredException::class);

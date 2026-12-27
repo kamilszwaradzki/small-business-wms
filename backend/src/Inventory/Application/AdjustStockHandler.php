@@ -16,11 +16,13 @@ final readonly class AdjustStockHandler
         private StockLevelRepository $levels,
         private StockMovementRepository $movements,
         private ClockInterface $clock,
+        private ExcessReservations $excessReservations,
     ) {
     }
 
     public function __invoke(AdjustStock $command): void
     {
+        $now = $this->clock->now();
         $this->guard->assertWarehouseExists($command->warehouseId());
         $this->guard->assertCanMove($command->productId(), $command->quantity());
 
@@ -31,7 +33,7 @@ final readonly class AdjustStockHandler
             $command->quantity(),
             $command->reason(),
             $command->adjustedBy(),
-            $this->clock->now(),
+            $now,
         ) : StockMovement::adjustDown(
             $command->id(),
             $command->productId(),
@@ -39,14 +41,16 @@ final readonly class AdjustStockHandler
             $command->quantity(),
             $command->reason(),
             $command->adjustedBy(),
-            $this->clock->now(),
+            $now,
         );
 
         $level = $this->levels->lockOrCreate($command->productId(), $command->warehouseId());
         if ($command->increase()) {
             $level->increase($command->quantity());
         } else {
-            $level->decrease($command->quantity());
+            // Goods found missing are gone, reserved or not: see ADR 0004.
+            $level->writeOff($command->quantity());
+            $this->excessReservations->release($level, $now);
         }
 
         $this->movements->add($movement);

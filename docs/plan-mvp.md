@@ -53,6 +53,8 @@ Product ──< ProductPhoto
 3. **A transfer is one movement** with both `from` and `to` warehouse, so it can never be half done.
 4. **Reservations reduce `available`, not `on hand`.** Fulfilling a reservation creates an issue
    movement and closes the reservation in one transaction.
+   A count or a downward adjustment records what is on the shelf even below what is reserved,
+   and then releases the youngest reservations until the rest fits (ADR 0004).
 5. **In transit comes from purchase orders**: the sum of `ordered − received` over orders in
    `Ordered` or `PartiallyReceived`. Receiving a line creates a receipt movement.
 6. **Quantities are stored as integers in thousandths of the product's unit** (2.5 kg is 2500).

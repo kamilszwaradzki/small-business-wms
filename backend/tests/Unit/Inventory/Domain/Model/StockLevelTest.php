@@ -175,6 +175,38 @@ final class StockLevelTest extends TestCase
         self::assertSame('1', $level->reserved()->toString());
     }
 
+    public function testWriteOffCanTakeReservedStock(): void
+    {
+        $level = $this->levelWith('10');
+        $level->reserve(Quantity::fromString('8'));
+
+        $level->writeOff(Quantity::fromString('5'));
+
+        self::assertSame('5', $level->onHand()->toString());
+        self::assertSame('8', $level->reserved()->toString());
+        self::assertTrue($level->isOverReserved());
+    }
+
+    public function testIsNotOverReservedWhileReservationsFit(): void
+    {
+        $level = $this->levelWith('10');
+        $level->reserve(Quantity::fromString('8'));
+
+        $level->writeOff(Quantity::fromString('2'));
+
+        self::assertFalse($level->isOverReserved());
+    }
+
+    public function testRejectsWritingOffMoreThanOnHand(): void
+    {
+        $level = $this->levelWith('3');
+
+        $this->expectException(InsufficientStock::class);
+        $this->expectExceptionMessageIs('Cannot write off 4, only 3 on hand.');
+
+        $level->writeOff(Quantity::fromString('4'));
+    }
+
     private function levelWith(string $onHand): StockLevel
     {
         $level = $this->level();

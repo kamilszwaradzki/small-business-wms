@@ -8,6 +8,7 @@ use App\Inventory\Domain\Model\Reservation;
 use App\Inventory\Domain\Model\ReservationId;
 use App\Inventory\Domain\Repository\ReservationRepository;
 use App\Shared\Domain\Model\ProductId;
+use App\Shared\Domain\Model\WarehouseId;
 use Override;
 
 final class InMemoryReservationRepository implements ReservationRepository
@@ -49,6 +50,15 @@ final class InMemoryReservationRepository implements ReservationRepository
         usort($found, static fn (Reservation $a, Reservation $b): int => [$a->createdAt(), (string) $a->id()] <=> [$b->createdAt(), (string) $b->id()]);
 
         return $found;
+    }
+
+    #[Override]
+    public function activeIn(ProductId $productId, WarehouseId $warehouseId): array
+    {
+        return array_values(array_filter(
+            $this->activeForProduct($productId),
+            static fn (Reservation $reservation): bool => $reservation->warehouseId()->equals($warehouseId),
+        ));
     }
 
     /** @return list<Reservation> */

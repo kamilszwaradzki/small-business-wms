@@ -10,12 +10,18 @@ use App\Catalog\Domain\Model\Unit;
 use App\Identity\Domain\Model\Role;
 use App\Inventory\Application\CreateWarehouse;
 use App\Inventory\Application\ReceiveStock;
+use App\Inventory\Application\ReserveStock;
 use App\Inventory\Domain\Model\MovementType;
+use App\Inventory\Domain\Model\ReservationId;
+use App\Inventory\Domain\Model\ReservationStatus;
 use App\Inventory\Domain\Model\StockMovement;
 use App\Inventory\Domain\Model\StockMovementId;
 use App\Inventory\Domain\Model\WarehouseCode;
+use App\Inventory\Domain\Repository\ReservationRepository;
+use App\Inventory\Domain\Repository\StockLevelRepository;
 use App\Inventory\Domain\Repository\StockMovementRepository;
 use App\Shared\Application\CommandBus;
+use App\Shared\Domain\Model\ExternalReference;
 use App\Shared\Domain\Model\ProductId;
 use App\Shared\Domain\Model\Quantity;
 use App\Shared\Domain\Model\UserId;
@@ -87,6 +93,25 @@ final class StockCountTest extends WebTestCase
         self::assertCount(2, $movements);
         self::assertSame('3', $movements[0]->quantity()->toString());
         self::assertTrue($this->warehouseId->equals($movements[0]->from() ?? self::fail('No source warehouse.')));
+    }
+
+    public function testCountBelowReservedStockReleasesYoungestReservation(): void
+    {
+        $older = ReservationId::generate();
+        $younger = ReservationId::generate();
+        $this->bus()->dispatch(new ReserveStock($older, $this->boxes, $this->warehouseId, Quantity::fromString('1'), new ExternalReference('tms', 'ORD-1'), UserId::generate()));
+        $this->bus()->dispatch(new ReserveStock($younger, $this->boxes, $this->warehouseId, Quantity::fromString('2'), new ExternalReference('tms', 'ORD-2'), UserId::generate()));
+        $this->logIn($this->client, Role::ADMIN);
+
+        $this->submit('1');
+
+        self::assertResponseRedirects('/stock');
+        $reservations = self::getContainer()->get(ReservationRepository::class);
+        self::assertTrue($reservations->byId($older)?->isActive());
+        self::assertSame(ReservationStatus::RELEASED, $reservations->byId($younger)?->status());
+        $level = self::getContainer()->get(StockLevelRepository::class)->forProduct($this->boxes)[0];
+        self::assertSame('1', $level->onHand()->toString());
+        self::assertSame('1', $level->reserved()->toString());
     }
 
     public function testMatchingCountStoresNothing(): void

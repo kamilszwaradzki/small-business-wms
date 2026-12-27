@@ -63,6 +63,24 @@ final class StockLevel
         $this->onHand = $this->onHand->subtract($quantity);
     }
 
+    /**
+     * Takes stock that is physically gone, as found by a count or a damage report. Reserved stock
+     * is no exception, so this may leave more reserved than on hand: the caller then has to release
+     * reservations until isOverReserved() is false, which the database enforces.
+     */
+    public function writeOff(Quantity $quantity): void
+    {
+        if ($quantity->isGreaterThan($this->onHand)) {
+            throw new InsufficientStock(\sprintf('Cannot write off %s, only %s on hand.', $quantity->toString(), $this->onHand->toString()));
+        }
+        $this->onHand = $this->onHand->subtract($quantity);
+    }
+
+    public function isOverReserved(): bool
+    {
+        return $this->reserved->isGreaterThan($this->onHand);
+    }
+
     public function reserve(Quantity $quantity): void
     {
         $this->assertAvailable($quantity, 'reserve');

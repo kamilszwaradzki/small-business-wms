@@ -65,18 +65,20 @@ final class StockProductTest extends WebTestCase
         $this->bus()->dispatch(new IssueStock(StockMovementId::generate(), $this->shrimps, $this->poznan, Quantity::fromString('1'), null, $unknownUser));
         $this->bus()->dispatch(new TransferStock(StockMovementId::generate(), $this->shrimps, $this->poznan, $this->gdansk, Quantity::fromString('2'), null, $unknownUser));
         $this->bus()->dispatch(new AdjustStock(StockMovementId::generate(), $this->shrimps, $this->poznan, Quantity::fromString('0.5'), false, 'damaged box', $unknownUser));
+        $this->bus()->dispatch(new AdjustStock(StockMovementId::generate(), $this->shrimps, $this->gdansk, Quantity::fromString('0.25'), true, 'found on a pallet', $unknownUser));
         $this->bus()->dispatch(new ReserveStock(ReservationId::generate(), $this->shrimps, $this->poznan, Quantity::fromString('1'), new ExternalReference('tms', 'ORD-1'), $unknownUser));
 
         $crawler = $this->client->request('GET', $this->url());
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'SHR-1 · Shrimps');
-        self::assertSame(['WH-GDA 2 kg 0 kg 2 kg', 'WH-POZ 1,5 kg 1 kg 0,5 kg'], $this->rows($crawler, '#levels'));
+        self::assertSame(['WH-GDA 2,25 kg 0 kg 2,25 kg', 'WH-POZ 1,5 kg 1 kg 0,5 kg'], $this->rows($crawler, '#levels'));
 
         // Columns after the date: type, quantity, from, to, document, reason, who.
         $history = array_map(static fn (string $row): string => preg_replace('/^\S+ \S+ /', '', $row) ?? '', $this->rows($crawler, '#history'));
         self::assertSame([
-            'Korekta 0,5 kg WH-POZ — — damaged box nieznany',
+            'Korekta +0,25 kg — WH-GDA — found on a pallet nieznany',
+            'Korekta -0,5 kg WH-POZ — — damaged box nieznany',
             'Przesunięcie 2 kg WH-POZ WH-GDA — — nieznany',
             'Wydanie 1 kg WH-POZ — — — nieznany',
             'Przyjęcie 5 kg — WH-POZ PZ/1/2026 — warehouse@example.com',

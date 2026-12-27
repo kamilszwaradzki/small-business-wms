@@ -79,7 +79,7 @@ final class StockController extends AbstractController
      * @param list<StockMovement>   $movements
      * @param array<string, string> $warehouseCodes
      *
-     * @return list<array{occurredAt: DateTimeImmutable, type: string, quantity: string, from: ?string, to: ?string, document: ?string, reason: ?string, author: string}>
+     * @return list<array{occurredAt: DateTimeImmutable, type: string, quantity: string, sign: string, from: ?string, to: ?string, document: ?string, reason: ?string, author: string}>
      */
     private function history(array $movements, array $warehouseCodes): array
     {
@@ -102,6 +102,8 @@ final class StockController extends AbstractController
                     MovementType::ADJUSTMENT => 'Korekta',
                 },
                 'quantity' => $movement->quantity()->toString(),
+                // Only an adjustment can go either way; it moves stock into a warehouse or out of it.
+                'sign' => MovementType::ADJUSTMENT === $movement->type() ? (null === $to ? '-' : '+') : '',
                 'from' => null === $from ? null : ($warehouseCodes[(string) $from] ?? '?'),
                 'to' => null === $to ? null : ($warehouseCodes[(string) $to] ?? '?'),
                 'document' => $movement->reference()?->id(),

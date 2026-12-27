@@ -61,7 +61,7 @@
                             <tr>
                                 <td class="nowrap">{{ movement.occurredAt|date('Y-m-d H:i') }}</td>
                                 <td>{{ movement.type }}</td>
-                                <td class="nowrap">{{ quantity(movement.quantity, product.unit) }}</td>
+                                <td class="nowrap">{{ movement.sign }}{{ quantity(movement.quantity, product.unit) }}</td>
                                 <td class="nowrap">{{ movement.from ?? '—' }}</td>
                                 <td class="nowrap">{{ movement.to ?? '—' }}</td>
                                 <td class="nowrap">{{ movement.document ?? '—' }}</td>
